@@ -1,0 +1,44 @@
+import { parseGpx } from './gpx.js'
+import { buildTrack } from './track.js'
+import { summarize } from './stats.js'
+
+export const MAX_FILE_SIZE = 25 * 1024 * 1024
+export const DEFAULT_RADIUS = 30
+
+function preview(samples, size = 120) {
+  const step = Math.max(1, Math.ceil(samples.length / size))
+  return samples
+    .filter((_, i) => i % step === 0 || i === samples.length - 1)
+    .map(({ lat, lon, part }) => [lat, lon, part])
+}
+
+export function createRace(text, fileName, Parser) {
+  const parsed = parseGpx(text, Parser)
+  const samples = buildTrack(parsed.points)
+  if (samples.length < 2) throw new Error('Pas assez de points exploitables après nettoyage.')
+  const stats = summarize(samples)
+  if (!stats.recorded) {
+    throw new Error('Trace inexploitable : les points sont espacés de plus de 60 secondes.')
+  }
+  return {
+    id: crypto.randomUUID(),
+    name: parsed.name || fileName.replace(/\.gpx$/i, ''),
+    fileName,
+    date: samples[0].t,
+    points: parsed.points,
+    ignored: parsed.ignored + parsed.points.length - samples.length,
+    overview: { distance: stats.distance, duration: stats.duration, maxSpeed: stats.maxSpeed },
+    preview: preview(samples),
+    wind: null,
+    marks: [],
+    course: [],
+    radius: DEFAULT_RADIUS,
+    startTime: null,
+  }
+}
+
+export async function importFile(file) {
+  if (!/\.gpx$/i.test(file.name)) throw new Error('Seuls les fichiers .gpx sont acceptés.')
+  if (file.size > MAX_FILE_SIZE) throw new Error('Fichier trop volumineux (25 Mo maximum).')
+  return createRace(await file.text(), file.name)
+}

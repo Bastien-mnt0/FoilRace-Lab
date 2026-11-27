@@ -1,0 +1,31 @@
+import { KNOTS_PER_MS } from './geo.js'
+
+const decimal = (value, digits) =>
+  value.toLocaleString('fr-FR', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+
+const missing = (value) => value === null || value === undefined || !Number.isFinite(value)
+
+export const formatSpeed = (ms) => (missing(ms) ? '—' : `${decimal(ms * KNOTS_PER_MS, 1)} nd`)
+
+export const formatDistance = (meters) => {
+  if (missing(meters)) return '—'
+  return meters < 1000 ? `${decimal(meters, 0)} m` : `${decimal(meters / 1000, 2)} km`
+}
+
+export const formatDuration = (seconds) => {
+  if (missing(seconds)) return '—'
+  const total = Math.round(seconds)
+  const h = Math.floor(total / 3600)
+  const m = String(Math.floor((total % 3600) / 60)).padStart(2, '0')
+  const s = String(total % 60).padStart(2, '0')
+  return h ? `${h}:${m}:${s}` : `${m}:${s}`
+}
+
+export const formatDate = (t) =>
+  new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+
+export const formatTime = (t) => new Date(t).toLocaleTimeString('fr-FR')
+
+export const formatAngle = (deg) => (missing(deg) ? '—' : `${Math.round(deg) % 360}°`)
+
+export const formatPercent = (ratio) => (missing(ratio) ? '—' : `${Math.round(ratio * 100)} %`)
