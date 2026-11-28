@@ -1,0 +1,129 @@
+/* Coque : barre flottante en haut sur grand écran, barre d'onglets flottante en bas sur mobile */
+
+/* Fondu sous la barre flottante : le contenu glisse dessous sans coupure nette */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 1100;
+  height: 92px;
+  background: linear-gradient(var(--bg) 30%, transparent);
+  pointer-events: none;
+}
+
+.topbar {
+  position: sticky;
+  top: 12px;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: min(calc(100% - 24px), 1576px);
+  margin: 12px auto 0;
+  padding: 6px 6px 6px 18px;
+}
+.topbar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--r-pill);
+  background: var(--glass);
+  box-shadow: var(--float-shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  font-size: var(--fs-headline);
+  font-weight: 700;
+  letter-spacing: -0.014em;
+}
+.brand:hover {
+  text-decoration: none;
+}
+.brand img {
+  display: block;
+  border-radius: 8px;
+}
+.brand b {
+  color: var(--tint);
+  font-weight: 700;
+}
+
+.nav {
+  display: flex;
+  gap: 4px;
+}
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--r-pill);
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 600;
+  transition:
+    background var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+.nav a:hover {
+  background: var(--surface-2);
+  color: var(--text);
+  text-decoration: none;
+}
+.nav a[aria-current='page'] {
+  background: var(--tint-soft);
+  color: var(--tint);
+}
+
+@media (max-width: 720px) {
+  body::before {
+    display: none;
+  }
+  .topbar {
+    position: static;
+    width: auto;
+    margin: 0;
+    padding: 18px 20px 0;
+  }
+  .topbar::before {
+    display: none;
+  }
+
+  /* Barre d'onglets flottante, accessible au pouce */
+  .nav {
+    position: fixed;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    left: 50%;
+    z-index: 1300;
+    padding: 6px;
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--r-pill);
+    background: var(--glass);
+    box-shadow: var(--float-shadow);
+    transform: translateX(-50%);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    backdrop-filter: blur(22px) saturate(170%);
+  }
+  .nav a {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-width: 92px;
+    height: 54px;
+    padding: 0 14px;
+    font-size: 11px;
+  }
+  main {
+    padding: 20px 16px 120px;
+  }
+}

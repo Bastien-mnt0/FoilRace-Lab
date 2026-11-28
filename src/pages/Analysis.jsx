@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import RaceMap from '../components/RaceMap.jsx'
 import ReplayControls from '../components/ReplayControls.jsx'
 import SpeedChart from '../components/SpeedChart.jsx'
@@ -11,6 +11,7 @@ import ManeuversPanel from '../components/ManeuversPanel.jsx'
 import SectorsPanel from '../components/SectorsPanel.jsx'
 import QualityPanel from '../components/QualityPanel.jsx'
 import ReportButton from '../components/ReportButton.jsx'
+import Icon from '../components/ui/Icon.jsx'
 import { useRace } from '../hooks/useRace.js'
 import { useReplay } from '../hooks/useReplay.js'
 import { buildTrack, positionAt } from '../lib/track.js'
@@ -18,16 +19,17 @@ import { currentAt, windAt } from '../lib/conditions.js'
 import { nextMark } from '../lib/course.js'
 import { analyzeRace } from '../lib/raceAnalysis.js'
 import { windOrigin } from '../lib/weather.js'
-import { formatDate } from '../lib/format.js'
+import { formatClock, formatDate } from '../lib/format.js'
 
+// [clé, libellé complet, libellé court affiché, icône]
 const TABS = [
-  ['stats', 'Statistiques'],
-  ['course', 'Parcours et vent'],
-  ['summary', 'Résumé'],
-  ['weather', 'Météo'],
-  ['maneuvers', 'Manœuvres'],
-  ['sectors', 'Secteurs'],
-  ['quality', 'Qualité'],
+  ['stats', 'Statistiques', 'Statistiques', 'chart'],
+  ['course', 'Parcours et vent', 'Parcours', 'route'],
+  ['summary', 'Résumé', 'Résumé', 'gauge'],
+  ['weather', 'Météo', 'Météo', 'wind'],
+  ['maneuvers', 'Manœuvres', 'Manœuvres', 'repeat'],
+  ['sectors', 'Secteurs', 'Secteurs', 'flag'],
+  ['quality', 'Qualité', 'Qualité', 'shield'],
 ]
 
 export default function Analysis({ id }) {
@@ -36,9 +38,12 @@ export default function Analysis({ id }) {
   if (race === undefined) return <p className={error ? 'alert' : 'muted'}>{error || 'Chargement…'}</p>
   if (race === null) {
     return (
-      <p className="empty">
-        Régate introuvable. <a href="#/">Retour au tableau de bord</a>
-      </p>
+      <div className="empty">
+        <p>Régate introuvable.</p>
+        <a className="btn" href="#/">
+          Retour aux régates
+        </a>
+      </div>
     )
   }
   return <Workspace race={race} error={error} update={update} />
@@ -52,6 +57,7 @@ function Workspace({ race, error, update }) {
   const [tab, setTab] = useState('stats')
   const [placing, setPlacing] = useState(null)
   const [lineStart, setLineStart] = useState(null)
+  const panel = useRef(null)
 
   const position = useMemo(() => positionAt(samples, replay.time), [samples, replay.time])
   const { marks, course, radius, startTime, startLine, finishLine, current } = race
@@ -87,6 +93,7 @@ function Workspace({ race, error, update }) {
   const selectTab = (key) => {
     setTab(key)
     if (key !== 'course') startPlacing(null)
+    panel.current?.scrollTo({ top: 0 })
   }
 
   const place = ({ lat, lon }) => {
@@ -115,18 +122,27 @@ function Workspace({ race, error, update }) {
 
   return (
     <div className="analysis">
-      <div className="heading">
-        <a href="#/">← Régates</a>
-        <input
-          className="title"
-          aria-label="Nom de la régate"
-          value={race.name}
-          maxLength={80}
-          onChange={(event) => update({ name: event.target.value })}
-        />
-        <span className="muted">{formatDate(race.date)}</span>
-        <ReportButton race={race} result={result} />
-      </div>
+      <header className="analysis-head">
+        <a className="back" href="#/">
+          <Icon name="chevron-left" size={20} />
+          Régates
+        </a>
+        <div className="title-block">
+          <input
+            className="title"
+            aria-label="Nom de la régate"
+            value={race.name}
+            maxLength={80}
+            onChange={(event) => update({ name: event.target.value })}
+          />
+          <p className="muted">
+            {formatDate(race.date)} · {formatClock(race.date)}
+          </p>
+        </div>
+        <div className="head-actions">
+          <ReportButton race={race} result={result} />
+        </div>
+      </header>
       {error && (
         <p className="alert" role="alert">
           {error}
@@ -146,68 +162,82 @@ function Workspace({ race, error, update }) {
             onPlace={place}
             onMoveMark={moveMark}
             onMoveLine={moveLine}
-          />
-          <ReplayControls replay={replay} start={start} end={end} />
+          >
+            <ReplayControls replay={replay} start={start} end={end} />
+          </RaceMap>
           <LivePanel position={position} wind={windNow} current={currentNow} mark={target} />
           <SpeedChart samples={samples} time={replay.time} onSeek={replay.seek} />
         </div>
-        <aside className="panel card">
-          <div className="tabs" role="tablist">
-            {TABS.map(([key, label]) => (
-              <button key={key} role="tab" aria-selected={tab === key} onClick={() => selectTab(key)}>
-                {label}
+        <aside className="panel card" ref={panel}>
+          <div className="tabs" role="tablist" aria-label="Sections de l'analyse">
+            {TABS.map(([key, label, short, icon]) => (
+              <button
+                key={key}
+                role="tab"
+                aria-selected={tab === key}
+                aria-label={label}
+                title={label}
+                onClick={(event) => {
+                  selectTab(key)
+                  event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+                }}
+              >
+                <Icon name={icon} size={17} />
+                {short}
               </button>
             ))}
           </div>
-          {tab === 'stats' && <StatsPanel stats={result.total} ignored={race.ignored} />}
-          {tab === 'course' && (
-            <CoursePanel
-              race={race}
-              update={update}
-              placing={placing}
-              startPlacing={startPlacing}
-              time={replay.time}
-              windNow={windNow}
-              trackStart={start}
-            />
-          )}
-          {tab === 'summary' && (
-            <SummaryPanel
-              analysis={analysis}
-              stats={result.stats}
-              water={result.water}
-              sails={result.sails}
-              conditions={conditions}
-              origin={windOrigin(race)}
-              warnings={result.warnings}
-              onSeek={replay.seek}
-              onShowQuality={() => selectTab('quality')}
-            />
-          )}
-          {tab === 'weather' && (
-            <WeatherPanel
-              race={race}
-              update={update}
-              samples={samples}
-              analysis={analysis}
-              time={replay.time}
-            />
-          )}
-          {tab === 'maneuvers' && (
-            <ManeuversPanel maneuvers={result.maneuvers} start={analysis.start} onSeek={replay.seek} />
-          )}
-          {tab === 'sectors' && (
-            <SectorsPanel raceId={race.id} sectors={result.sectors} onSeek={replay.seek} />
-          )}
-          {tab === 'quality' && (
-            <QualityPanel
-              quality={result.quality}
-              warnings={result.warnings}
-              uncertainty={gpsUncertainty}
-              update={update}
-              onSeek={replay.seek}
-            />
-          )}
+          <div className="panel-body" role="tabpanel" key={tab}>
+            {tab === 'stats' && <StatsPanel stats={result.total} ignored={race.ignored} />}
+            {tab === 'course' && (
+              <CoursePanel
+                race={race}
+                update={update}
+                placing={placing}
+                startPlacing={startPlacing}
+                time={replay.time}
+                windNow={windNow}
+                trackStart={start}
+              />
+            )}
+            {tab === 'summary' && (
+              <SummaryPanel
+                analysis={analysis}
+                stats={result.stats}
+                water={result.water}
+                sails={result.sails}
+                conditions={conditions}
+                origin={windOrigin(race)}
+                warnings={result.warnings}
+                onSeek={replay.seek}
+                onShowQuality={() => selectTab('quality')}
+              />
+            )}
+            {tab === 'weather' && (
+              <WeatherPanel
+                race={race}
+                update={update}
+                samples={samples}
+                analysis={analysis}
+                time={replay.time}
+              />
+            )}
+            {tab === 'maneuvers' && (
+              <ManeuversPanel maneuvers={result.maneuvers} start={analysis.start} onSeek={replay.seek} />
+            )}
+            {tab === 'sectors' && (
+              <SectorsPanel raceId={race.id} sectors={result.sectors} onSeek={replay.seek} />
+            )}
+            {tab === 'quality' && (
+              <QualityPanel
+                quality={result.quality}
+                warnings={result.warnings}
+                uncertainty={gpsUncertainty}
+                update={update}
+                onSeek={replay.seek}
+              />
+            )}
+          </div>
         </aside>
       </div>
     </div>

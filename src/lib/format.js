@@ -26,6 +26,17 @@ export const formatDate = (t) =>
 
 export const formatTime = (t) => new Date(t).toLocaleTimeString('fr-FR')
 
+export const formatClock = (t) =>
+  new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+
+// Sépare « 12,3 nd » en { number: '12,3', unit: 'nd' } pour afficher l'unité en petit.
+// Renvoie null pour les autres valeurs (durées, textes, angles) qui restent affichées telles quelles.
+const UNIT_PATTERN = /^([+−=-]?\s?[\d  .,]*\d)\s?(nd|km|mm|m|s|%|°C)$/
+export const splitUnit = (text) => {
+  const match = UNIT_PATTERN.exec(text)
+  return match ? { number: match[1], unit: match[2] } : null
+}
+
 export const formatAngle = (deg) => (missing(deg) ? '—' : `${Math.round(deg) % 360}°`)
 
 export const formatPercent = (ratio) => (missing(ratio) ? '—' : `${Math.round(ratio * 100)} %`)

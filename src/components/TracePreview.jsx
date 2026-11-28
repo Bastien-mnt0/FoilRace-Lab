@@ -11,18 +11,21 @@ export default function TracePreview({ points }) {
   const size = Math.max(width, height) || 1
   const offsetX = (size - width) / 2
   const offsetY = (size - height) / 2
+  const x = (i) => ((xs[i] - left + offsetX) / size) * 100
+  const y = (i) => ((ys[i] - top + offsetY) / size) * 100
   const path = points
     .map((point, i) => {
       const command = i === 0 || points[i - 1][2] !== point[2] ? 'M' : 'L'
-      const x = ((xs[i] - left + offsetX) / size) * 100
-      const y = ((ys[i] - top + offsetY) / size) * 100
-      return `${command}${x.toFixed(1)} ${y.toFixed(1)}`
+      return `${command}${x(i).toFixed(1)} ${y(i).toFixed(1)}`
     })
     .join(' ')
+  const last = points.length - 1
 
   return (
     <svg className="preview" viewBox="-6 -6 112 112" aria-hidden="true">
       <path d={path} />
+      <circle className="start" cx={x(0).toFixed(1)} cy={y(0).toFixed(1)} r="2.4" />
+      <circle className="end" cx={x(last).toFixed(1)} cy={y(last).toFixed(1)} r="2.4" />
     </svg>
   )
 }

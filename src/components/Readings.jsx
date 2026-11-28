@@ -1,3 +1,4 @@
+import Icon from './ui/Icon.jsx'
 import { formatTime } from '../lib/format.js'
 
 export default function Readings({ readings, describe, onRemove }) {
@@ -10,11 +11,11 @@ export default function Readings({ readings, describe, onRemove }) {
             {describe(reading)}
           </span>
           <button
-            className="danger"
+            className="danger icon-btn"
             aria-label={`Supprimer le relevé de ${formatTime(reading.t)}`}
             onClick={() => onRemove(reading.t)}
           >
-            ✕
+            <Icon name="x" size={16} />
           </button>
         </li>
       ))}

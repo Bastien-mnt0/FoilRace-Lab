@@ -1,3 +1,4 @@
+import RangeInput from './ui/RangeInput.jsx'
 import { normalizeDegrees } from '../lib/geo.js'
 
 export default function DirectionInput({ label, value, onChange }) {
@@ -14,8 +15,7 @@ export default function DirectionInput({ label, value, onChange }) {
           event.target.value === '' ? onChange(null) : set(Number(event.target.value))
         }
       />
-      <input
-        type="range"
+      <RangeInput
         aria-label={`Régler : ${label}`}
         min="0"
         max="359"

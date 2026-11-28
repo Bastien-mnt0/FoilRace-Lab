@@ -2,9 +2,17 @@ import { useEffect, useState } from 'react'
 import ImportZone from '../components/ImportZone.jsx'
 import Stat from '../components/Stat.jsx'
 import TracePreview from '../components/TracePreview.jsx'
+import CourseArt from '../components/CourseArt.jsx'
+import Icon from '../components/ui/Icon.jsx'
 import { importFile } from '../lib/race.js'
 import { deleteRace, listRaces, saveRace } from '../lib/storage.js'
-import { formatDate, formatDistance, formatDuration, formatSpeed } from '../lib/format.js'
+import {
+  formatClock,
+  formatDate,
+  formatDistance,
+  formatDuration,
+  formatSpeed,
+} from '../lib/format.js'
 
 export default function Dashboard() {
   const [races, setRaces] = useState(null)
@@ -53,53 +61,155 @@ export default function Dashboard() {
     }
   }
 
+  const empty = races?.length === 0
+  const [latest, ...others] = races ?? []
+
+  const alerts = errors.length > 0 && (
+    <ul className="alert" role="alert">
+      {errors.map((message) => (
+        <li key={message}>{message}</li>
+      ))}
+    </ul>
+  )
+
+  if (empty) {
+    return (
+      <div className="dashboard">
+        <section className="hero">
+          <div>
+            <p className="eyebrow">Analyse tactique · wingfoil</p>
+            <h1>Lisez votre régate, bord après bord.</h1>
+            <p className="lead">
+              Importez une trace GPX : replay sur la carte, VMG, manœuvres, secteurs et météo
+              historique.
+            </p>
+            <ImportZone onFiles={handleFiles} busy={busy} />
+            <p className="muted privacy">
+              Vos traces restent enregistrées dans ce navigateur. Rien n’est envoyé sur un serveur.
+            </p>
+            {alerts}
+          </div>
+          <div className="hero-art">
+            <CourseArt />
+          </div>
+        </section>
+      </div>
+    )
+  }
+
   return (
     <div className="dashboard">
-      <section className="hero">
+      <header className="page-head">
         <div>
-          <h1>Tableau de bord</h1>
-          <p>
-            Analysez la tactique de vos régates de wingfoil. Vos traces restent enregistrées dans
-            ce navigateur.
-          </p>
+          <p className="eyebrow">Journal de bord</p>
+          <h1>Régates</h1>
         </div>
-        <ImportZone onFiles={handleFiles} busy={busy} />
-      </section>
+        <ImportZone variant="button" onFiles={handleFiles} busy={busy} />
+      </header>
 
-      {errors.length > 0 && (
-        <ul className="alert" role="alert">
-          {errors.map((message) => (
-            <li key={message}>{message}</li>
-          ))}
-        </ul>
-      )}
-
+      {alerts}
       {races === null && <p className="muted">Chargement…</p>}
-      {races?.length === 0 && (
-        <p className="empty">Aucune régate enregistrée. Importez un fichier GPX pour commencer.</p>
-      )}
+
       {races?.length > 0 && (
         <>
-          <h2>Régates enregistrées ({races.length})</h2>
-          <ul className="races">
-            {races.map((race) => (
-              <li key={race.id} className="card race">
-                <a href={`#/race/${race.id}`}>
-                  <TracePreview points={race.preview} />
-                  <h3>{race.name}</h3>
-                  <p className="muted">{formatDate(race.date)}</p>
-                  <div className="stats three">
-                    <Stat label="Distance" value={formatDistance(race.overview.distance)} />
-                    <Stat label="Durée" value={formatDuration(race.overview.duration)} />
-                    <Stat label="V. max" value={formatSpeed(race.overview.maxSpeed)} />
-                  </div>
+          <section className="season" aria-label="Bilan des régates enregistrées">
+            <Stat label="Régates enregistrées" value={String(races.length)} />
+            <Stat
+              label="Distance cumulée"
+              value={formatDistance(races.reduce((sum, race) => sum + race.overview.distance, 0))}
+            />
+            <Stat
+              label="Record de vitesse"
+              value={formatSpeed(Math.max(...races.map((race) => race.overview.maxSpeed)))}
+            />
+          </section>
+
+          <article className="feature card">
+            <TracePreview points={latest.preview} />
+            <div className="feature-body">
+              <p className="eyebrow">Dernière régate</p>
+              <h2>
+                <a className="stretched" href={`#/race/${latest.id}`}>
+                  {latest.name}
                 </a>
-                <button className="ghost danger" onClick={() => remove(race)}>
-                  Supprimer
+              </h2>
+              <p className="muted">
+                {formatDate(latest.date)} · {formatClock(latest.date)}
+              </p>
+              <div className="stats three">
+                <Stat label="Distance" value={formatDistance(latest.overview.distance)} />
+                <Stat label="Durée" value={formatDuration(latest.overview.duration)} />
+                <Stat label="Vitesse max" value={formatSpeed(latest.overview.maxSpeed)} />
+              </div>
+              <div className="feature-actions">
+                <span className="go">
+                  Ouvrir l’analyse <Icon name="chevron-right" size={18} />
+                </span>
+                <button
+                  className="icon-btn quiet"
+                  aria-label={`Supprimer ${latest.name}`}
+                  title="Supprimer"
+                  onClick={() => remove(latest)}
+                >
+                  <Icon name="trash" size={18} />
                 </button>
-              </li>
-            ))}
-          </ul>
+              </div>
+            </div>
+          </article>
+
+          {others.length > 0 && (
+            <>
+              <div className="list-head">
+                <h2>Historique</h2>
+                <span className="muted">{others.length} autre(s) régate(s)</span>
+              </div>
+              <ul className="race-list card">
+                {others.map((race) => (
+                  <li key={race.id} className="race-row">
+                    <TracePreview points={race.preview} />
+                    <div>
+                      <h3>
+                        <a className="stretched" href={`#/race/${race.id}`}>
+                          {race.name}
+                        </a>
+                      </h3>
+                      <p className="muted">{formatDate(race.date)}</p>
+                      <p className="muted race-brief">
+                        {formatDistance(race.overview.distance)} ·{' '}
+                        {formatDuration(race.overview.duration)}
+                      </p>
+                    </div>
+                    <dl className="race-metrics">
+                      <div>
+                        <dt>Distance</dt>
+                        <dd>{formatDistance(race.overview.distance)}</dd>
+                      </div>
+                      <div>
+                        <dt>Durée</dt>
+                        <dd>{formatDuration(race.overview.duration)}</dd>
+                      </div>
+                      <div>
+                        <dt>V. max</dt>
+                        <dd>{formatSpeed(race.overview.maxSpeed)}</dd>
+                      </div>
+                    </dl>
+                    <button
+                      className="icon-btn quiet"
+                      aria-label={`Supprimer ${race.name}`}
+                      title="Supprimer"
+                      onClick={() => remove(race)}
+                    >
+                      <Icon name="trash" size={18} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+
+          <p className="muted privacy" style={{ marginTop: 28 }}>
+            Vos traces restent enregistrées dans ce navigateur.
+          </p>
         </>
       )}
     </div>

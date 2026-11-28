@@ -1,11 +1,16 @@
 import { useState } from 'react'
+import Icon from './ui/Icon.jsx'
 
-export default function ImportZone({ onFiles, busy }) {
+// variant « zone » : grande zone de dépôt (accueil vide)
+// variant « button » : bouton prominent compact (journal déjà rempli)
+export default function ImportZone({ onFiles, busy, variant = 'zone' }) {
   const [over, setOver] = useState(false)
+
+  const label = busy ? 'Import en cours…' : variant === 'button' ? 'Importer un GPX' : 'Importer une trace GPX'
 
   return (
     <label
-      className={`dropzone${over ? ' over' : ''}`}
+      className={`import ${variant}${variant === 'button' ? ' btn primary' : ''}${over ? ' over' : ''}`}
       onDragOver={(event) => {
         event.preventDefault()
         setOver(true)
@@ -27,8 +32,22 @@ export default function ImportZone({ onFiles, busy }) {
           event.target.value = ''
         }}
       />
-      <strong>{busy ? 'Import en cours…' : 'Importer une trace GPX'}</strong>
-      <span>Glissez vos fichiers ici ou cliquez pour les choisir</span>
+      {variant === 'button' ? (
+        <>
+          <Icon name="upload" size={18} />
+          <span>{label}</span>
+        </>
+      ) : (
+        <>
+          <span className="import-icon">
+            <Icon name="upload" size={22} />
+          </span>
+          <span className="import-text">
+            <strong>{label}</strong>
+            <span>Glissez vos fichiers ici ou cliquez pour les choisir</span>
+          </span>
+        </>
+      )}
     </label>
   )
 }

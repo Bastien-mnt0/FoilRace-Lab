@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
+import MapTools from './ui/MapTools.jsx'
 import { splitParts } from '../lib/track.js'
 
 const latLng = (point) => [point.lat, point.lon]
@@ -9,7 +10,7 @@ export default function CompareMap({ entries, marks, focus }) {
   const layers = useRef(null)
 
   useEffect(() => {
-    const map = L.map(container.current)
+    const map = L.map(container.current, { zoomControl: false })
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -19,7 +20,7 @@ export default function CompareMap({ entries, marks, focus }) {
     const group = L.layerGroup().addTo(map)
     const observer = new ResizeObserver(() => map.invalidateSize())
     observer.observe(container.current)
-    layers.current = { map, group }
+    layers.current = { map, group, bounds: null }
     return () => {
       observer.disconnect()
       map.remove()
@@ -45,12 +46,22 @@ export default function CompareMap({ entries, marks, focus }) {
       L.circle(latLng(mark), { radius: 5, color: '#f8fafc', fillOpacity: 1, interactive: false }).addTo(group)
     })
     if (focus) bounds.push(latLng(focus))
-    if (bounds.length) map.fitBounds(L.latLngBounds(bounds), { padding: [30, 30], maxZoom: 18 })
+    if (bounds.length) {
+      layers.current.bounds = L.latLngBounds(bounds)
+      map.fitBounds(layers.current.bounds, { padding: [30, 30], maxZoom: 18 })
+    }
   }, [entries, marks, focus])
 
   return (
     <div className="map-frame">
       <div ref={container} className="map" />
+      <MapTools
+        onZoom={(delta) => layers.current.map.setZoom(layers.current.map.getZoom() + delta)}
+        onRecenter={() => {
+          const { map, bounds } = layers.current
+          if (bounds) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 18 })
+        }}
+      />
     </div>
   )
 }

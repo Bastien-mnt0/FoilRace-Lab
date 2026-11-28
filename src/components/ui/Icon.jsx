@@ -1,0 +1,98 @@
+// Jeu d'icônes unique : trait de 1,8 px, extrémités arrondies, grille 24 px.
+// Un seul style dans toute l'application, les icônes suivent la couleur du texte.
+
+const ICONS = {
+  play: (
+    <path
+      d="M7.5 4.9v14.2a.9.9 0 0 0 1.37.77l11.3-7.1a.9.9 0 0 0 0-1.54L8.87 4.13A.9.9 0 0 0 7.5 4.9Z"
+      fill="currentColor"
+    />
+  ),
+  pause: (
+    <>
+      <rect x="6" y="4.5" width="4.2" height="15" rx="1.3" fill="currentColor" stroke="none" />
+      <rect x="13.8" y="4.5" width="4.2" height="15" rx="1.3" fill="currentColor" stroke="none" />
+    </>
+  ),
+  'chevron-left': <path d="m15 5-7 7 7 7" />,
+  'chevron-right': <path d="m9 5 7 7-7 7" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  minus: <path d="M5 12h14" />,
+  x: <path d="m6 6 12 12M18 6 6 18" />,
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  'arrow-up': <path d="M12 19V5m-6 6 6-6 6 6" />,
+  'arrow-down': <path d="M12 5v14m-6-6 6 6 6-6" />,
+  trash: (
+    <path d="M4 7h16M9.5 7V4.8c0-.4.3-.8.8-.8h3.4c.5 0 .8.4.8.8V7M6.5 7l.8 12.1c0 .5.5.9 1 .9h7.4c.5 0 1-.4 1-.9L17.5 7M10 11v5.5M14 11v5.5" />
+  ),
+  upload: <path d="M12 15.5V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15v2.5A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5V15" />,
+  locate: (
+    <>
+      <circle cx="12" cy="12" r="7" />
+      <circle cx="12" cy="12" r="1.6" fill="currentColor" />
+      <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" />
+    </>
+  ),
+  swap: <path d="M7 4 3.5 7.5 7 11M3.5 7.5h14M17 13l3.5 3.5L17 20m3.5-3.5h-14" />,
+  anchor: (
+    <>
+      <circle cx="12" cy="5" r="2.6" />
+      <path d="M12 7.6V21M7.5 11.5h9M4 13.5c.4 3.8 3.9 7 8 7s7.6-3.2 8-7" />
+    </>
+  ),
+  chart: <path d="M5 20v-8M12 20V5M19 20v-5" />,
+  route: (
+    <>
+      <circle cx="6" cy="18.5" r="2.6" />
+      <circle cx="18" cy="5.5" r="2.6" />
+      <path d="M8.6 18.5h7.4a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.4" />
+    </>
+  ),
+  gauge: (
+    <>
+      <path d="M4.2 17a8.5 8.5 0 1 1 15.6 0" />
+      <path d="m12 14.5 3.6-4.6" />
+      <circle cx="12" cy="15" r="1.3" fill="currentColor" />
+    </>
+  ),
+  wind: (
+    <path d="M3 8.5h10.5a2.7 2.7 0 1 0-2.6-3.4M3 12.5h15.5a2.8 2.8 0 1 1-2.7 3.5M3 16.5h6.5a2.4 2.4 0 1 1-2.3 3" />
+  ),
+  repeat: (
+    <path d="m17 3 3.5 3.5L17 10M3.5 11.5V11A4.5 4.5 0 0 1 8 6.5h12.5M7 21l-3.5-3.5L7 14m13.5-.5v.5a4.5 4.5 0 0 1-4.5 4.5H3.5" />
+  ),
+  flag: <path d="M5.5 21V4m0 0h11l-2.4 4 2.4 4h-11" />,
+  shield: (
+    <>
+      <path d="M12 3 4.5 6v5.6c0 4.4 3 8 7.5 9.4 4.5-1.4 7.5-5 7.5-9.4V6z" />
+      <path d="m8.8 12 2.3 2.3 4.1-4.5" />
+    </>
+  ),
+  file: (
+    <>
+      <path d="M14 3H7.5A2.5 2.5 0 0 0 5 5.5v13A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V8z" />
+      <path d="M14 3v5h5M9 13h6M9 16.5h4" />
+    </>
+  ),
+}
+
+export default function Icon({ name, size = 20, className = '', ...rest }) {
+  return (
+    <svg
+      className={`icon${className ? ` ${className}` : ''}`}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      {...rest}
+    >
+      {ICONS[name]}
+    </svg>
+  )
+}

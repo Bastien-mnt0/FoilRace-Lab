@@ -1,9 +1,15 @@
 import Stat from './Stat.jsx'
+import RangeInput from './ui/RangeInput.jsx'
 import { qualityLevel } from '../lib/quality.js'
 import { INTERRUPTION_REASONS } from '../lib/labels.js'
 import { formatNumber, formatSeconds, formatTime } from '../lib/format.js'
 
 const LIMIT = 15
+const LEVEL_CLASS = {
+  'À prendre avec prudence': 'caution',
+  'Anomalies à vérifier': 'check',
+  'Aucune anomalie détectée': 'good',
+}
 
 function Events({ title, items, describe, time, onSeek }) {
   if (!items.length) return null
@@ -34,8 +40,7 @@ export default function QualityPanel({ quality, warnings, uncertainty, update, o
         <h2>Calculs potentiellement imprécis</h2>
         <label className="field">
           <span>Incertitude de position supposée : {uncertainty} m</span>
-          <input
-            type="range"
+          <RangeInput
             aria-label="Incertitude de position"
             min="3"
             max="30"
@@ -64,9 +69,7 @@ export default function QualityPanel({ quality, warnings, uncertainty, update, o
       </section>
       <section>
         <h2>Qualité de la trace</h2>
-        <p>
-          <strong>{qualityLevel(quality)}</strong>
-        </p>
+        <p className={`quality-level ${LEVEL_CLASS[qualityLevel(quality)]}`}>{qualityLevel(quality)}</p>
         <div className="stats">
           <Stat label="Points lus" value={quality.total} />
           <Stat label="Écartés à l'import" value={quality.ignoredAtImport} />

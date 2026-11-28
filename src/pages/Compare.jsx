@@ -8,7 +8,7 @@ import { analyzeRace } from '../lib/raceAnalysis.js'
 import { trajectoriesAround } from '../lib/trajectories.js'
 import { formatDate, formatTime } from '../lib/format.js'
 
-export const COLORS = ['#22d3ee', '#f59e0b', '#f472b6', '#4ade80', '#a78bfa', '#f87171']
+export const COLORS = ['#38e0cf', '#ffb020', '#ff7aa8', '#8fe05a', '#6aa8ff', '#ff6b4a']
 
 export default function Compare() {
   const [races, setRaces] = useState(null)
@@ -63,14 +63,24 @@ export default function Compare() {
 
   return (
     <div className="compare">
-      <h1>Comparer des régates</h1>
+      <header className="page-head">
+        <div>
+          <p className="eyebrow">Analyse croisée</p>
+          <h1>Comparer des régates</h1>
+        </div>
+      </header>
       {error && <p className="alert">{error}</p>}
       {races === null && <p className="muted">Chargement…</p>}
       {races && races.length < 2 && (
-        <p className="empty">Enregistrez au moins deux régates pour les comparer.</p>
+        <div className="empty">
+          <p>Enregistrez au moins deux régates pour les comparer.</p>
+          <a className="btn primary" href="#/">
+            Importer une trace
+          </a>
+        </div>
       )}
       {races && races.length >= 2 && (
-        <section className="card picker">
+        <section className="card picker pad">
           <p className="muted">Choisissez de 2 à {COLORS.length} régates. La première sert de référence.</p>
           {races.map((race) => {
             const index = selected.indexOf(race.id)
@@ -91,7 +101,7 @@ export default function Compare() {
       )}
       {entries.length >= 2 && (
         <>
-          <p className="muted">
+          <p className="muted compare-intro">
             Chaque régate est analysée sur sa fenêtre de course, avec son propre vent et son propre
             parcours. Des conditions différentes empêchent d'attribuer un écart à la seule
             performance.

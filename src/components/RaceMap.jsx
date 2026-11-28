@@ -1,27 +1,40 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
+import Dial from './ui/Dial.jsx'
+import MapTools from './ui/MapTools.jsx'
 import { splitParts } from '../lib/track.js'
 import { courseSteps } from '../lib/course.js'
 import { formatAngle, formatSpeed } from '../lib/format.js'
 
+// Palette de la carte (écran sombre) : turquoise pour la trace, orange pour les bouées,
+// vert pour le départ, blanc pour l'arrivée.
+const COLORS = {
+  track: '#4ea5e0',
+  travelled: '#3fe0d2',
+  course: '#e8f4fb',
+  mark: '#ffb020',
+  next: '#ff6a3d',
+  pending: '#ffc766',
+}
+
 const boatIcon = L.divIcon({
   className: 'boat-icon',
   html: '<svg viewBox="0 0 24 24"><path d="M12 2l7 19-7-4-7 4z"/></svg>',
-  iconSize: [30, 30],
-  iconAnchor: [15, 15],
+  iconSize: [32, 32],
+  iconAnchor: [16, 16],
 })
 
 const markIcon = (label, active, extra = '') =>
   L.divIcon({
     className: `mark-icon${active ? ' active' : ''}${extra}`,
     html: `<span>${label}</span>`,
-    iconSize: [26, 26],
-    iconAnchor: [13, 13],
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
   })
 
 const LINES = [
-  ['startLine', 'Départ', 'D', '#4ade80'],
-  ['finishLine', 'Arrivée', 'A', '#f472b6'],
+  ['startLine', 'Départ', 'D', '#34d27b'],
+  ['finishLine', 'Arrivée', 'A', '#f4f8fb'],
 ]
 
 const PLACING_HINTS = { startLine: 'la ligne de départ', finishLine: "la ligne d'arrivée" }
@@ -38,6 +51,7 @@ export default function RaceMap({
   onPlace,
   onMoveMark,
   onMoveLine,
+  children,
 }) {
   const container = useRef(null)
   const layers = useRef(null)
@@ -45,7 +59,7 @@ export default function RaceMap({
   handlers.current = { placing, onPlace, onMoveMark, onMoveLine }
 
   useEffect(() => {
-    const map = L.map(container.current, { zoomControl: true })
+    const map = L.map(container.current, { zoomControl: false })
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -53,8 +67,8 @@ export default function RaceMap({
     L.control.scale({ imperial: false }).addTo(map)
 
     const parts = splitParts(samples)
-    L.polyline(parts, { color: '#3b82f6', weight: 2, opacity: 0.55, interactive: false }).addTo(map)
-    const travelled = L.polyline([], { color: '#22d3ee', weight: 4, interactive: false }).addTo(map)
+    L.polyline(parts, { color: COLORS.track, weight: 2.5, opacity: 0.55, interactive: false }).addTo(map)
+    const travelled = L.polyline([], { color: COLORS.travelled, weight: 4, interactive: false }).addTo(map)
     const marks = L.layerGroup().addTo(map)
     const boat = L.marker([samples[0].lat, samples[0].lon], {
       icon: boatIcon,
@@ -100,7 +114,7 @@ export default function RaceMap({
     if (sequence.length > 1) {
       L.polyline(
         sequence.map((mark) => [mark.lat, mark.lon]),
-        { color: '#f8fafc', weight: 1.5, dashArray: '6 8', opacity: 0.7, interactive: false },
+        { color: COLORS.course, weight: 1.5, dashArray: '6 8', opacity: 0.7, interactive: false },
       ).addTo(group)
     }
     for (const [key, name, label, color] of LINES) {
@@ -126,13 +140,13 @@ export default function RaceMap({
       }
     }
     if (pending) {
-      L.circle([pending.lat, pending.lon], { radius: 4, color: '#fbbf24', interactive: false }).addTo(group)
+      L.circle([pending.lat, pending.lon], { radius: 4, color: COLORS.pending, interactive: false }).addTo(group)
     }
     race.marks.forEach((mark, i) => {
       const active = mark.id === nextMarkId
       L.circle([mark.lat, mark.lon], {
         radius: race.radius,
-        color: active ? '#fbbf24' : '#22d3ee',
+        color: active ? COLORS.next : COLORS.mark,
         weight: 1,
         fillOpacity: 0.08,
         interactive: false,
@@ -152,37 +166,37 @@ export default function RaceMap({
   return (
     <div className={`map-frame${placing ? ' placing' : ''}`}>
       <div ref={container} className="map" />
-      <button
-        className="recenter"
-        onClick={() => layers.current.map.fitBounds(layers.current.bounds, { padding: [30, 30] })}
-      >
-        Recentrer
-      </button>
+      <MapTools
+        onZoom={(delta) => layers.current.map.setZoom(layers.current.map.getZoom() + delta)}
+        onRecenter={() => layers.current.map.fitBounds(layers.current.bounds, { padding: [30, 30] })}
+      />
       <div className="badges">
         {wind !== null && (
-          <div className="wind-badge" title="Le vent vient de cette direction">
-            <svg viewBox="0 0 24 24" style={{ transform: `rotate(${wind + 180}deg)` }}>
-              <path d="M12 2l6 9h-4v11h-4V11H6z" />
-            </svg>
-            <span>Vent {formatAngle(wind)}</span>
-          </div>
+          <Dial
+            label="Vent"
+            value={formatAngle(wind)}
+            angle={wind + 180}
+            title="Le vent vient de cette direction"
+          />
         )}
         {current && (
-          <div className="wind-badge" title="Le courant porte vers cette direction">
-            <svg viewBox="0 0 24 24" style={{ transform: `rotate(${current.course ?? 0}deg)` }}>
-              <path d="M12 2l6 9h-4v11h-4V11H6z" />
-            </svg>
-            <span>Courant {formatSpeed(current.speed)}</span>
-          </div>
+          <Dial
+            flow
+            label="Courant"
+            value={formatSpeed(current.speed)}
+            angle={current.course ?? 0}
+            title="Le courant porte vers cette direction"
+          />
         )}
       </div>
       {placing && (
-        <div className="map-hint">
+        <div className="map-hint" role="status">
           {placing === 'mark'
             ? 'Cliquez sur la carte pour poser une bouée'
             : `Cliquez pour la ${pending ? '2e' : '1re'} extrémité de ${PLACING_HINTS[placing]}`}
         </div>
       )}
+      {children}
     </div>
   )
 }

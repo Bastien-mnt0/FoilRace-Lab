@@ -2,6 +2,8 @@ import WindControl from './WindControl.jsx'
 import CurrentControl from './CurrentControl.jsx'
 import LineControl from './LineControl.jsx'
 import CopyCourse from './CopyCourse.jsx'
+import Icon from './ui/Icon.jsx'
+import RangeInput from './ui/RangeInput.jsx'
 import { formatTime } from '../lib/format.js'
 import { MAX_ROUNDING_DISTANCE } from '../lib/geometry.js'
 
@@ -89,8 +91,12 @@ export default function CoursePanel({
               >
                 + Parcours
               </button>
-              <button className="danger" aria-label={`Supprimer ${mark.name}`} onClick={() => removeMark(mark.id)}>
-                ✕
+              <button
+                className="danger icon-btn"
+                aria-label={`Supprimer ${mark.name}`}
+                onClick={() => removeMark(mark.id)}
+              >
+                <Icon name="x" size={16} />
               </button>
             </li>
           ))}
@@ -119,20 +125,30 @@ export default function CoursePanel({
                 <option value="port">Laisser à bâbord</option>
                 <option value="starboard">Laisser à tribord</option>
               </select>
-              <button aria-label="Monter" disabled={i === 0} onClick={() => move(i, -1)}>
-                ↑
-              </button>
-              <button aria-label="Descendre" disabled={i === race.course.length - 1} onClick={() => move(i, 1)}>
-                ↓
+              <button
+                className="icon-btn"
+                aria-label="Monter"
+                disabled={i === 0}
+                onClick={() => move(i, -1)}
+              >
+                <Icon name="arrow-up" size={16} />
               </button>
               <button
-                className="danger"
+                className="icon-btn"
+                aria-label="Descendre"
+                disabled={i === race.course.length - 1}
+                onClick={() => move(i, 1)}
+              >
+                <Icon name="arrow-down" size={16} />
+              </button>
+              <button
+                className="danger icon-btn"
                 aria-label="Retirer du parcours"
                 onClick={() =>
                   update((current) => ({ course: current.course.filter((_, j) => j !== i) }))
                 }
               >
-                ✕
+                <Icon name="x" size={16} />
               </button>
             </li>
           ))}
@@ -145,8 +161,7 @@ export default function CoursePanel({
 
         <label className="field">
           <span>Rayon de validation (côté libre) : {race.radius} m</span>
-          <input
-            type="range"
+          <RangeInput
             min="5"
             max="150"
             step="5"

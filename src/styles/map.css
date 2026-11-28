@@ -1,0 +1,351 @@
+/*
+  Carte et instruments.
+  La carte est un écran d'instrument : elle reste sombre dans les deux thèmes.
+  Les contrôles qui flottent dessus sont la seule couche en verre de l'application.
+*/
+
+.map-frame {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-xl);
+  background: var(--map-bg);
+
+  /* Les jetons de l'interface sont redéfinis pour la surface sombre de la carte */
+  --text: var(--map-text);
+  --text-2: var(--map-text-2);
+  --tint: var(--map-tint);
+  --on-tint: #02181c;
+  --track: rgba(255, 255, 255, 0.24);
+  --surface-2: rgba(255, 255, 255, 0.1);
+  --surface-3: rgba(255, 255, 255, 0.18);
+  --hairline-strong: rgba(255, 255, 255, 0.28);
+}
+.map {
+  height: clamp(380px, 64vh, 740px);
+}
+.leaflet-container {
+  background: var(--map-bg);
+  font: inherit;
+  outline: none;
+}
+/* Fonds de carte OpenStreetMap recolorés en bleu nuit : la mer se détache de la terre */
+.leaflet-tile-pane {
+  filter: grayscale(1) invert(1) sepia(1) hue-rotate(172deg) saturate(2.3) brightness(1.12)
+    contrast(1.05);
+}
+.placing .leaflet-container {
+  cursor: crosshair;
+}
+
+.leaflet-control-scale-line {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: transparent;
+  color: var(--map-text-2);
+  font-size: 10px;
+  text-shadow: 0 1px 3px #000;
+}
+.leaflet-control-attribution {
+  border-radius: 10px 0 0 0;
+  background: var(--map-glass) !important;
+  color: var(--map-text-2) !important;
+  font-size: 10px;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.leaflet-control-attribution a {
+  color: var(--map-text) !important;
+}
+
+/* ---------- Contrôles flottants ---------- */
+
+.map-tools,
+.dial,
+.replay {
+  border: 1px solid var(--map-edge);
+  background: var(--map-glass);
+  color: var(--map-text);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+}
+
+.map-tools {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 1000;
+  display: grid;
+  overflow: hidden;
+  border-radius: 18px;
+}
+.map-tools button {
+  width: 42px;
+  min-height: 42px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.map-tools button + button {
+  border-top: 1px solid var(--map-edge);
+}
+.map-tools button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.badges {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1000;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+.dial {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 16px 5px 5px;
+  border-radius: var(--r-pill);
+}
+.dial svg {
+  display: block;
+  width: 46px;
+  height: 46px;
+}
+.dial .ring {
+  fill: rgba(255, 255, 255, 0.04);
+  stroke: var(--map-edge);
+  stroke-width: 1;
+}
+.dial .tick {
+  stroke: rgba(255, 255, 255, 0.34);
+  stroke-width: 1;
+}
+.dial .north {
+  fill: var(--map-text-2);
+  font: 700 6.5px var(--font);
+  text-anchor: middle;
+}
+.dial .needle {
+  fill: var(--map-tint);
+}
+.dial.flow .needle {
+  fill: var(--sea);
+}
+.dial-text {
+  display: grid;
+  line-height: 1.15;
+}
+.dial-text small {
+  color: var(--map-text-2);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.dial-text strong {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.map-hint {
+  position: absolute;
+  bottom: 100px;
+  left: 50%;
+  z-index: 1000;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 9px 18px;
+  border-radius: var(--r-pill);
+  background: var(--map-tint);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  color: #02181c;
+  font-size: 13.5px;
+  font-weight: 650;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: rise 240ms var(--ease) backwards;
+}
+
+/* Barre de replay */
+.replay {
+  position: absolute;
+  right: 12px;
+  bottom: 34px;
+  left: 12px;
+  z-index: 1000;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  max-width: 780px;
+  margin-inline: auto;
+  padding: 8px 12px 8px 8px;
+  border-radius: 30px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
+}
+.replay .play {
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--map-tint);
+  color: #02181c;
+}
+.replay .play:hover:not(:disabled) {
+  background: #66ebdd;
+}
+.replay-track {
+  display: grid;
+  min-width: 0;
+  gap: 0;
+}
+.replay-time {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--map-text-2);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.replay-time strong {
+  color: var(--map-text);
+  font-size: 15px;
+  font-weight: 650;
+}
+.replay-time small {
+  margin-left: auto;
+  font-size: 12px;
+}
+.replay select {
+  min-height: 36px;
+  padding-left: 12px;
+  border-radius: var(--r-pill);
+  background-color: rgba(255, 255, 255, 0.1);
+  font-size: 13px;
+  font-weight: 600;
+}
+.replay select option {
+  color: #07202f;
+}
+
+/* ---------- Marqueurs ---------- */
+
+.boat-icon svg {
+  width: 32px;
+  height: 32px;
+  fill: #fff;
+  stroke: var(--map-tint);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.7));
+}
+.mark-icon span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #ffb020;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+  color: #2a1700;
+  font: 700 13px/1 var(--font);
+}
+.mark-icon.active span {
+  background: #ff6a3d;
+  box-shadow:
+    0 0 0 6px rgba(255, 106, 61, 0.3),
+    0 2px 8px rgba(0, 0, 0, 0.55);
+  color: #fff;
+}
+.mark-icon.line-end span {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+}
+.mark-icon.startLine span {
+  background: #34d27b;
+  color: #032313;
+}
+.mark-icon.finishLine span {
+  background: #f4f8fb;
+  color: #06202f;
+}
+
+/* ---------- Instruments sous la carte ---------- */
+
+.live {
+  display: grid;
+  grid-template-columns: minmax(150px, 210px) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 32px;
+  padding: 20px 24px;
+}
+.live > .stat {
+  padding-top: 0;
+  border-top: 0;
+}
+.live > .stat > span {
+  font-size: var(--fs-footnote);
+}
+.live > .stat > strong {
+  font-size: clamp(36px, 4.4vw, 48px);
+  line-height: 1;
+  letter-spacing: -0.034em;
+}
+.live .stats {
+  grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
+  margin-top: 0;
+}
+.live .stats .stat > strong {
+  font-size: 20px;
+}
+.live .notice {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+}
+
+@media (max-width: 720px) {
+  .map {
+    height: clamp(340px, 58vh, 520px);
+  }
+  .map-hint {
+    bottom: 152px;
+  }
+  .replay {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 12px;
+    bottom: 32px;
+    padding: 8px 12px 10px 8px;
+    border-radius: 26px;
+  }
+  .replay select {
+    grid-column: 1 / -1;
+    justify-self: end;
+    margin-top: -4px;
+  }
+  .replay .play {
+    width: 46px;
+    min-height: 46px;
+  }
+  .dial {
+    padding: 4px 12px 4px 4px;
+  }
+  .dial svg {
+    width: 38px;
+    height: 38px;
+  }
+  .dial-text strong {
+    font-size: 15px;
+  }
+  .live {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 18px 18px 20px;
+  }
+}

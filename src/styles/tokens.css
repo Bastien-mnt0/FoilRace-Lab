@@ -1,0 +1,134 @@
+/*
+  FoilRace Lab : jetons du design system.
+
+  Deux thèmes qui suivent le réglage du système :
+  - « Abysse »       (sombre, thème par défaut) : bleu marine profond, turquoise
+  - « Carte marine » (clair)                    : papier de carte, teal profond
+
+  La carte reste toujours sombre (écran d'instrument) : les jetons --map-* ne
+  changent donc pas avec le thème.
+*/
+
+:root {
+  color-scheme: dark;
+
+  --font:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', Inter, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+
+  /* Surfaces : du fond de page à l'élément survolé */
+  --bg: #040c16;
+  --bg-glow: radial-gradient(1100px 520px at 78% -140px, rgba(36, 132, 176, 0.2), transparent 70%);
+  --surface: #0a1c2e;
+  --surface-2: #10283f;
+  --surface-3: #173452;
+  --track: #214260;
+
+  /* Traits et textes */
+  --hairline: rgba(140, 195, 230, 0.14);
+  --hairline-strong: rgba(140, 195, 230, 0.28);
+  --text: #e8f2f8;
+  --text-2: rgba(214, 233, 245, 0.68);
+  --text-3: rgba(214, 233, 245, 0.44);
+
+  /* Turquoise : seule couleur d'interaction */
+  --tint: #38e0cf;
+  --tint-hover: #66ebdd;
+  --tint-soft: rgba(56, 224, 207, 0.14);
+  --on-tint: #02181c;
+
+  /* Couleurs de navigation, utilisées pour leur sens */
+  --sea: #4ea5e0;
+  --sea-soft: rgba(78, 165, 224, 0.18);
+  --buoy: #ffb020;
+  --buoy-soft: rgba(255, 176, 32, 0.16);
+  --buoy-text: #ffc24d;
+  --port: #ff6b6b; /* bâbord : rouge */
+  --starboard: #3ddc84; /* tribord : vert */
+  --danger: #ff6b6b;
+  --danger-soft: rgba(255, 107, 107, 0.14);
+  --danger-text: #ff8d8d;
+  --warn-soft: rgba(255, 176, 32, 0.13);
+  --warn-text: #ffc766;
+
+  /* Verre : réservé aux contrôles flottants */
+  --glass: rgba(7, 22, 38, 0.7);
+  --glass-edge: rgba(160, 215, 245, 0.2);
+  --float-shadow: 0 14px 44px rgba(0, 0, 0, 0.45);
+
+  /* Carte : toujours sombre, quel que soit le thème */
+  --map-bg: #06111d;
+  --map-glass: rgba(6, 19, 33, 0.74);
+  --map-edge: rgba(160, 215, 245, 0.22);
+  --map-text: #eaf4fa;
+  --map-text-2: rgba(218, 236, 247, 0.7);
+  --map-tint: #3fe0d2;
+
+  /* Échelle typographique (px) */
+  --fs-caption: 12px;
+  --fs-footnote: 13px;
+  --fs-body: 15px;
+  --fs-headline: 17px;
+  --fs-title: 22px;
+
+  /* Rayons */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-xl: 24px;
+  --r-pill: 999px;
+
+  /* Mouvement */
+  --ease: cubic-bezier(0.28, 0.11, 0.32, 1);
+  --dur: 220ms;
+
+  /* Hauteur des contrôles */
+  --control: 38px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --control: 44px;
+  }
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+
+    --bg: #e8f0f4;
+    --bg-glow: radial-gradient(1100px 520px at 78% -140px, rgba(80, 170, 205, 0.22), transparent 70%);
+    --surface: #ffffff;
+    --surface-2: #eef4f7;
+    --surface-3: #dde9ef;
+    --track: #cddbe3;
+
+    --hairline: rgba(8, 52, 82, 0.12);
+    --hairline-strong: rgba(8, 52, 82, 0.24);
+    --text: #07202f;
+    --text-2: rgba(7, 32, 47, 0.68);
+    --text-3: rgba(7, 32, 47, 0.46);
+
+    --tint: #00808a;
+    --tint-hover: #006c75;
+    --tint-soft: rgba(0, 128, 138, 0.11);
+    --on-tint: #ffffff;
+
+    --sea: #1d77b8;
+    --sea-soft: rgba(29, 119, 184, 0.13);
+    --buoy: #d98200;
+    --buoy-soft: rgba(217, 130, 0, 0.14);
+    --buoy-text: #8f5600;
+    --port: #d6303a;
+    --starboard: #12904d;
+    --danger: #d6303a;
+    --danger-soft: rgba(214, 48, 58, 0.1);
+    --danger-text: #b3212b;
+    --warn-soft: rgba(217, 130, 0, 0.12);
+    --warn-text: #8a5300;
+
+    --glass: rgba(255, 255, 255, 0.74);
+    --glass-edge: rgba(8, 52, 82, 0.14);
+    --float-shadow: 0 14px 40px rgba(8, 52, 82, 0.16);
+  }
+}

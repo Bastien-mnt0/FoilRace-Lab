@@ -17,17 +17,17 @@ export default function WeatherChart({ timeline, series: [[key, label, factor]] 
   const high = Math.max(...values.map((item) => item.value))
   const first = values[0].t
   const span = values.at(-1).t - first || 1
-  const points = values
-    .map(
-      (item) =>
-        `${((item.t - first) / span) * 300},${55 - ((item.value - low) / (high - low || 1)) * 50}`,
-    )
-    .join(' ')
+  const coords = values.map((item) => [
+    ((item.t - first) / span) * 300,
+    55 - ((item.value - low) / (high - low || 1)) * 50,
+  ])
+  const line = coords.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ')
+  const area = `${line} L300 60 L0 60 Z`
   const shown = (value) =>
     formatNumber(key === 'direction' ? ((value % 360) + 360) % 360 : value, key === 'direction' ? 0 : 1)
 
   return (
-    <figure className="chart mini">
+    <figure className={`chart mini${key === 'direction' ? ' direction' : ''}`}>
       <figcaption>
         <span>{label}</span>
         <span>
@@ -35,7 +35,8 @@ export default function WeatherChart({ timeline, series: [[key, label, factor]] 
         </span>
       </figcaption>
       <svg viewBox="0 0 300 60" preserveAspectRatio="none" aria-label={label}>
-        <polyline points={points} />
+        <path className="area" d={area} />
+        <path className="line" d={line} />
       </svg>
       <figcaption>
         <span>{formatTime(first)}</span>
