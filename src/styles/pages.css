@@ -78,10 +78,15 @@
 
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
+  max-width: 640px;
   gap: 48px;
-  min-height: min(560px, 68vh);
+  min-height: min(460px, 60vh);
+}
+.hero.with-demo {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  max-width: none;
 }
 .hero h1 {
   font-size: clamp(34px, 5.2vw, 58px);
@@ -101,67 +106,6 @@
 .hero .privacy {
   margin-top: 16px;
 }
-.hero-art {
-  overflow: hidden;
-  border: 1px solid var(--hairline);
-  border-radius: 28px;
-  background:
-    radial-gradient(circle at 70% 25%, rgba(78, 165, 224, 0.16), transparent 62%), var(--surface);
-}
-.hero-art svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.art-flow {
-  fill: none;
-  stroke: var(--hairline-strong);
-  stroke-width: 1.2;
-}
-.art-course {
-  fill: none;
-  stroke: var(--text-3);
-  stroke-width: 1.4;
-  stroke-dasharray: 5 7;
-}
-.art-track {
-  fill: none;
-  stroke: var(--tint);
-  stroke-width: 3.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.art-start {
-  stroke: var(--starboard);
-  stroke-width: 4;
-  stroke-linecap: round;
-}
-.art-buoy {
-  fill: #ffb020;
-  stroke: var(--surface);
-  stroke-width: 3;
-}
-.art-label {
-  fill: #2a1700;
-  font: 700 13px var(--font);
-  text-anchor: middle;
-}
-.art-note {
-  fill: var(--text-2);
-  font: 600 11px var(--font);
-  letter-spacing: 0.1em;
-  text-anchor: middle;
-}
-.art-wind {
-  fill: var(--sea);
-}
-.art-boat {
-  fill: var(--text);
-  stroke: var(--tint);
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-
 .season {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -535,12 +479,8 @@ a.stretched::after {
     gap: 32px;
     min-height: 0;
   }
-  .hero-art {
-    order: -1;
-    max-height: 280px;
-  }
-  .hero-art svg {
-    height: 280px;
+  .hero.with-demo {
+    grid-template-columns: minmax(0, 1fr);
   }
   .feature {
     grid-template-columns: minmax(0, 1fr);
@@ -603,4 +543,48 @@ a.stretched::after {
   .compare > section {
     padding: 18px 16px;
   }
+}
+
+/* Exemple réel sur l'accueil */
+.demo {
+  min-width: 0;
+  margin: 0;
+}
+.demo .map {
+  height: clamp(340px, 52vh, 560px);
+}
+.demo figcaption {
+  display: grid;
+  gap: 4px;
+  padding: 18px 4px 0;
+}
+.demo-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.demo-head h2 {
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.demo-credit {
+  margin-top: 10px;
+  font-size: var(--fs-caption);
+}
+
+/* Accueil sans exemple : composition centrée, sans illustration */
+.hero:not(.with-demo) {
+  justify-items: center;
+  margin-inline: auto;
+  text-align: center;
+}
+.hero:not(.with-demo) .lead {
+  margin-inline: auto;
+}
+.hero:not(.with-demo) .import.zone {
+  margin-inline: auto;
+  text-align: left;
 }

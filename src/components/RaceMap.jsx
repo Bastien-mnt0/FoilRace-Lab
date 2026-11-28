@@ -51,6 +51,7 @@ export default function RaceMap({
   onPlace,
   onMoveMark,
   onMoveLine,
+  readOnly = false,
   children,
 }) {
   const container = useRef(null)
@@ -130,7 +131,7 @@ export default function RaceMap({
       for (const end of ['a', 'b']) {
         const handle = L.marker([line[end].lat, line[end].lon], {
           icon: markIcon(label, false, ` line-end ${key}`),
-          draggable: true,
+          draggable: !readOnly,
           title: `${name} : extrémité`,
         }).addTo(group)
         handle.on('dragend', () => {
@@ -153,7 +154,7 @@ export default function RaceMap({
       }).addTo(group)
       const marker = L.marker([mark.lat, mark.lon], {
         icon: markIcon(i + 1, active),
-        draggable: true,
+        draggable: !readOnly,
         title: mark.name,
       }).addTo(group)
       marker.on('dragend', () => {
@@ -161,7 +162,7 @@ export default function RaceMap({
         handlers.current.onMoveMark(mark.id, { lat, lon: lng })
       })
     })
-  }, [samples, race.marks, race.course, race.radius, race.startLine, race.finishLine, pending, nextMarkId])
+  }, [samples, race.marks, race.course, race.radius, race.startLine, race.finishLine, pending, nextMarkId, readOnly])
 
   return (
     <div className={`map-frame${placing ? ' placing' : ''}`}>

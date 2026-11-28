@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 import ImportZone from '../components/ImportZone.jsx'
 import Stat from '../components/Stat.jsx'
 import TracePreview from '../components/TracePreview.jsx'
-import CourseArt from '../components/CourseArt.jsx'
+import DemoRace from '../components/DemoRace.jsx'
 import Icon from '../components/ui/Icon.jsx'
 import { importFile } from '../lib/race.js'
-import { deleteRace, listRaces, saveRace } from '../lib/storage.js'
+import { deleteRace, getRace, listRaces, saveRace } from '../lib/storage.js'
+import { loadDemo } from '../lib/demo.js'
 import {
   formatClock,
   formatDate,
@@ -18,6 +19,7 @@ export default function Dashboard() {
   const [races, setRaces] = useState(null)
   const [errors, setErrors] = useState([])
   const [busy, setBusy] = useState(false)
+  const [demo, setDemo] = useState(null)
 
   const refresh = () =>
     listRaces()
@@ -29,7 +31,20 @@ export default function Dashboard() {
 
   useEffect(() => {
     refresh()
+    loadDemo().then(setDemo)
   }, [])
+
+  // Ouvre l'exemple réel dans l'analyse complète. Une copie déjà enregistrée n'est jamais écrasée.
+  const openDemo = async () => {
+    setBusy(true)
+    try {
+      if (!(await getRace(demo.race.id))) await saveRace(demo.race)
+      window.location.hash = `#/race/${demo.race.id}`
+    } catch {
+      setErrors(["Impossible d'ouvrir l'exemple (stockage local indisponible)."])
+    }
+    setBusy(false)
+  }
 
   const handleFiles = async (files) => {
     if (!files.length) return
@@ -75,7 +90,7 @@ export default function Dashboard() {
   if (empty) {
     return (
       <div className="dashboard">
-        <section className="hero">
+        <section className={`hero${demo ? ' with-demo' : ''}`}>
           <div>
             <p className="eyebrow">Analyse tactique · wingfoil</p>
             <h1>Lisez votre régate, bord après bord.</h1>
@@ -89,9 +104,7 @@ export default function Dashboard() {
             </p>
             {alerts}
           </div>
-          <div className="hero-art">
-            <CourseArt />
-          </div>
+          {demo && <DemoRace demo={demo} onOpen={openDemo} busy={busy} />}
         </section>
       </div>
     )
