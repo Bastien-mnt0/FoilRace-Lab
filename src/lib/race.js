@@ -6,7 +6,7 @@ import { DEFAULT_UNCERTAINTY } from './quality.js'
 export const MAX_FILE_SIZE = 25 * 1024 * 1024
 export const DEFAULT_RADIUS = 30
 
-function preview(samples, size = 120) {
+export function preview(samples, size = 120) {
   const step = Math.max(1, Math.ceil(samples.length / size))
   return samples
     .filter((_, i) => i % step === 0 || i === samples.length - 1)
@@ -46,6 +46,7 @@ export const upgradeRace = (race) => ({
   weather: null,
   windSource: 'manual',
   gpsUncertainty: DEFAULT_UNCERTAINTY,
+  notes: '',
   ...race,
   course: race.course.map((step) =>
     typeof step === 'string' ? { markId: step, side: null } : step,
@@ -57,3 +58,10 @@ export async function importFile(file) {
   if (file.size > MAX_FILE_SIZE) throw new Error('Fichier trop volumineux (25 Mo maximum).')
   return createRace(await file.text(), file.name)
 }
+
+// Copie indépendante d'une régate : nouvel identifiant, même contenu. Les données ne sont pas modifiées.
+export const duplicateRace = (race, name = `${race.name} (copie)`) => ({
+  ...structuredClone(race),
+  id: crypto.randomUUID(),
+  name: name.slice(0, 80),
+})

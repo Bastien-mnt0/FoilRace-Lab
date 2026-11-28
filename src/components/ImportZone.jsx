@@ -6,7 +6,7 @@ import Icon from './ui/Icon.jsx'
 export default function ImportZone({ onFiles, busy, variant = 'zone' }) {
   const [over, setOver] = useState(false)
 
-  const label = busy ? 'Import en cours…' : variant === 'button' ? 'Importer un GPX' : 'Importer une trace GPX'
+  const label = busy ? 'Import en cours…' : variant === 'button' ? 'Importer un GPX ou JSON' : 'Importer une trace GPX'
 
   return (
     <label
@@ -24,7 +24,7 @@ export default function ImportZone({ onFiles, busy, variant = 'zone' }) {
     >
       <input
         type="file"
-        accept=".gpx"
+        accept=".gpx,.json,application/json"
         multiple
         disabled={busy}
         onChange={(event) => {

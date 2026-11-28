@@ -4,7 +4,10 @@ import Stat from '../components/Stat.jsx'
 import TracePreview from '../components/TracePreview.jsx'
 import DemoRace from '../components/DemoRace.jsx'
 import Icon from '../components/ui/Icon.jsx'
-import { importFile } from '../lib/race.js'
+import RaceActions from '../components/RaceActions.jsx'
+import { exportRace } from '../lib/files.js'
+import { notify } from '../lib/notify.js'
+import { duplicateRace, importFile } from '../lib/race.js'
 import { deleteRace, getRace, listRaces, saveRace } from '../lib/storage.js'
 import { loadDemo } from '../lib/demo.js'
 import {
@@ -46,15 +49,36 @@ export default function Dashboard() {
     setBusy(false)
   }
 
+  // Restaure une sauvegarde JSON FoilRace Lab (validée, anciennes versions migrées).
+  const restoreBackup = async (file) => {
+    const { parseBackup, MAX_BACKUP_SIZE } = await import('../lib/backup.js')
+    if (file.size > MAX_BACKUP_SIZE) throw new Error('Fichier trop volumineux.')
+    let race = parseBackup(await file.text())
+    const existing = await getRace(race.id)
+    if (
+      existing &&
+      !window.confirm(
+        `« ${existing.name} » existe déjà. OK : remplacer la version enregistrée. Annuler : restaurer comme nouvelle copie.`,
+      )
+    ) {
+      race = { ...race, id: crypto.randomUUID(), name: `${race.name} (restaurée)`.slice(0, 80) }
+    }
+    await saveRace(race)
+    return race
+  }
+
   const handleFiles = async (files) => {
     if (!files.length) return
     setBusy(true)
     const failures = []
     const imported = []
+    let restored = 0
     for (const file of files) {
       try {
-        const race = await importFile(file)
-        await saveRace(race)
+        const isBackup = /\.json$/i.test(file.name)
+        const race = isBackup ? await restoreBackup(file) : await importFile(file)
+        if (!isBackup) await saveRace(race)
+        else restored += 1
         imported.push(race.id)
       } catch (error) {
         failures.push(`${file.name} : ${error?.message || 'import impossible.'}`)
@@ -62,19 +86,53 @@ export default function Dashboard() {
     }
     setErrors(failures)
     setBusy(false)
+    if (restored) notify(restored === 1 ? 'Régate restaurée depuis la sauvegarde.' : `${restored} régates restaurées.`)
     if (imported.length === 1 && !failures.length) window.location.hash = `#/race/${imported[0]}`
     else refresh()
   }
 
   const remove = async (race) => {
-    if (!window.confirm(`Supprimer définitivement « ${race.name} » ?`)) return
+    if (!window.confirm(`Supprimer définitivement « ${race.name} » ? Cette action est irréversible.`)) return
     try {
       await deleteRace(race.id)
+      notify(`« ${race.name} » supprimée.`)
       refresh()
     } catch {
-      setErrors(['La suppression a échoué.'])
+      notify('La suppression a échoué.', 'error')
     }
   }
+
+  const rename = async (race) => {
+    const name = window.prompt('Nouveau nom de la régate', race.name)?.trim().slice(0, 80)
+    if (!name || name === race.name) return
+    try {
+      await saveRace({ ...race, name })
+      notify('Régate renommée.')
+      refresh()
+    } catch {
+      notify('Le renommage a échoué.', 'error')
+    }
+  }
+
+  const duplicate = async (race) => {
+    try {
+      await saveRace(duplicateRace(race))
+      notify(`« ${race.name} » dupliquée.`)
+      refresh()
+    } catch {
+      notify('La duplication a échoué (stockage plein ou bloqué).', 'error')
+    }
+  }
+
+  const backup = async (race) => {
+    try {
+      notify(`Sauvegarde JSON exportée : ${await exportRace('json', race)}`)
+    } catch {
+      notify('L’export JSON a échoué.', 'error')
+    }
+  }
+
+  const actions = { onRename: rename, onDuplicate: duplicate, onExport: backup, onDelete: remove }
 
   const empty = races?.length === 0
   const [latest, ...others] = races ?? []
@@ -101,6 +159,7 @@ export default function Dashboard() {
             <ImportZone onFiles={handleFiles} busy={busy} />
             <p className="muted privacy">
               Vos traces restent enregistrées dans ce navigateur. Rien n’est envoyé sur un serveur.
+              Une sauvegarde JSON FoilRace Lab peut aussi être restaurée ici.
             </p>
             {alerts}
           </div>
@@ -115,7 +174,7 @@ export default function Dashboard() {
       <header className="page-head">
         <div>
           <p className="eyebrow">Journal de bord</p>
-          <h1>Régates</h1>
+          <h1>Mes régates</h1>
         </div>
         <ImportZone variant="button" onFiles={handleFiles} busy={busy} />
       </header>
@@ -158,14 +217,7 @@ export default function Dashboard() {
                 <span className="go">
                   Ouvrir l’analyse <Icon name="chevron-right" size={18} />
                 </span>
-                <button
-                  className="icon-btn quiet"
-                  aria-label={`Supprimer ${latest.name}`}
-                  title="Supprimer"
-                  onClick={() => remove(latest)}
-                >
-                  <Icon name="trash" size={18} />
-                </button>
+                <RaceActions race={latest} {...actions} />
               </div>
             </div>
           </article>
@@ -206,14 +258,7 @@ export default function Dashboard() {
                         <dd>{formatSpeed(race.overview.maxSpeed)}</dd>
                       </div>
                     </dl>
-                    <button
-                      className="icon-btn quiet"
-                      aria-label={`Supprimer ${race.name}`}
-                      title="Supprimer"
-                      onClick={() => remove(race)}
-                    >
-                      <Icon name="trash" size={18} />
-                    </button>
+                    <RaceActions race={race} {...actions} />
                   </li>
                 ))}
               </ul>
@@ -221,7 +266,8 @@ export default function Dashboard() {
           )}
 
           <p className="muted privacy" style={{ marginTop: 28 }}>
-            Vos traces restent enregistrées dans ce navigateur.
+            Vos traces restent enregistrées dans ce navigateur. Effacer les données du site les supprime :
+            exportez vos sauvegardes JSON.
           </p>
         </>
       )}

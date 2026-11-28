@@ -11,6 +11,8 @@ import ManeuversPanel from '../components/ManeuversPanel.jsx'
 import SectorsPanel from '../components/SectorsPanel.jsx'
 import QualityPanel from '../components/QualityPanel.jsx'
 import ReportButton from '../components/ReportButton.jsx'
+import ExportButtons from '../components/ExportButtons.jsx'
+import NotesField from '../components/NotesField.jsx'
 import Icon from '../components/ui/Icon.jsx'
 import { useRace } from '../hooks/useRace.js'
 import { useReplay } from '../hooks/useReplay.js'
@@ -140,6 +142,7 @@ function Workspace({ race, error, update }) {
           </p>
         </div>
         <div className="head-actions">
+          <ExportButtons race={race} result={result} />
           <ReportButton race={race} result={result} />
         </div>
       </header>
@@ -188,7 +191,12 @@ function Workspace({ race, error, update }) {
             ))}
           </div>
           <div className="panel-body" role="tabpanel" key={tab}>
-            {tab === 'stats' && <StatsPanel stats={result.total} ignored={race.ignored} />}
+            {tab === 'stats' && (
+              <>
+                <StatsPanel stats={result.total} ignored={race.ignored} />
+                <NotesField notes={race.notes} update={update} />
+              </>
+            )}
             {tab === 'course' && (
               <CoursePanel
                 race={race}

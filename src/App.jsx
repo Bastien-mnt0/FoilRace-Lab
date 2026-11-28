@@ -2,6 +2,7 @@ import Dashboard from './pages/Dashboard.jsx'
 import Analysis from './pages/Analysis.jsx'
 import Compare from './pages/Compare.jsx'
 import Icon from './components/ui/Icon.jsx'
+import Toasts from './components/Toasts.jsx'
 import { useHashRoute } from './hooks/useHashRoute.js'
 
 export default function App() {
@@ -38,6 +39,7 @@ export default function App() {
           {page}
         </div>
       </main>
+      <Toasts />
     </>
   )
 }

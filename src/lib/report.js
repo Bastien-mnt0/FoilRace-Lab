@@ -334,6 +334,11 @@ export async function buildReport(pdf, race, result) {
   }
   text('Constats produits par des règles automatiques à partir de cette seule trace. Ils indiquent des moments à revoir et ne remplacent pas l’avis d’un entraîneur.', muted)
 
+  if (race.notes?.trim()) {
+    heading('Notes')
+    race.notes.trim().split(/\n+/).forEach((line) => text(line))
+  }
+
   heading('Qualité des données')
   text(`${qualityLevel(quality)}. ${quality.interruptions.length} interruption(s), ${quality.holes.length} trou(s), ${quality.outliers.length} point(s) aberrant(s), ${quality.frozen.length} position(s) figée(s), ${quality.spikes.length} position(s) isolée(s) suspecte(s). Intervalle médian : ${formatSeconds(quality.medianInterval)}.`)
   text(`Alertes de précision (incertitude supposée de ${race.gpsUncertainty} m) : ${warnings.length}.`)

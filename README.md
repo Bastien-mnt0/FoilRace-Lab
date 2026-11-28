@@ -98,10 +98,25 @@ Les points forts et axes d'amélioration viennent de règles à seuils (`src/lib
 - Les données restent dans ce navigateur (IndexedDB). Effacer les données du site les supprime : conservez vos fichiers GPX.
 - Le fond de carte OpenStreetMap nécessite une connexion et reste soumis à sa [politique d'usage des tuiles](https://operations.osmfoundation.org/policies/tiles/).
 
+## Sauvegarde, export et restauration
+
+Tout reste dans le navigateur (IndexedDB), sans serveur. Chaque modification est enregistrée automatiquement : trace, bouées, parcours, vent, courant, météo, réglages, notes.
+
+| Action | Où | Résultat |
+| --- | --- | --- |
+| Retrouver, renommer, dupliquer, supprimer | Page « Mes régates » | Suppression après confirmation ; notification après chaque action |
+| Export GPX | Analyse, bouton « GPX » | Trace originale : coordonnées, horodatages, HDOP si présent, segments conservés |
+| Export CSV | Analyse, bouton « CSV » | `;` comme séparateur, `.` décimal, UTF-8. Position, heure et HDOP viennent du fichier ; vitesse (nd), cap et distance sont calculés sur la trace nettoyée |
+| Export JSON | Analyse ou « Mes régates » | Sauvegarde complète (format `foilrace-lab`, version 2) avec un instantané des statistiques |
+| Rapport PDF | Analyse, bouton « Rapport PDF » | Carte, trace, météo, statistiques, manœuvres, qualité, notes |
+| Restauration | « Importer un GPX ou JSON » | Valide le fichier, migre les anciennes versions, recalcule résumé et aperçu depuis la trace |
+
+Le CSV et le GPX ne contiennent que les données présentes dans la trace : l'altitude et la vitesse du GPS ne sont pas conservées à l'import et ne sont donc pas exportées. Si une régate du même identifiant existe, la restauration propose de la remplacer ou d'en créer une copie. Une sauvegarde créée par une version plus récente est refusée avec un message explicite. Les anciens enregistrements (sans notes, météo ou courant) sont complétés par des valeurs vides, jamais inventées.
+
 ## Structure
 
 ```
-src/lib/          GPX, calculs GPS, parcours, stockage
+src/lib/          GPX, calculs GPS, parcours, stockage, exports (exporters.js), restauration (backup.js)
 src/hooks/        Navigation, replay, sauvegarde
 src/components/   Carte, replay, graphe, panneaux
 src/pages/        Tableau de bord, analyse

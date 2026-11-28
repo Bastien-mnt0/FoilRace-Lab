@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { notify } from '../lib/notify.js'
 
 const fileName = (name) =>
   `rapport-${name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'course'}.pdf`
@@ -20,9 +21,11 @@ export default function ReportButton({ race, result }) {
       const link = Object.assign(document.createElement('a'), { href: url, download: fileName(race.name) })
       link.click()
       setTimeout(() => URL.revokeObjectURL(url), 10000)
+      notify(`Rapport PDF créé : ${fileName(race.name)}`)
     } catch (failure) {
       console.error(failure)
       setError('La création du PDF a échoué.')
+      notify('La création du PDF a échoué.', 'error')
     }
     setBusy(false)
   }
