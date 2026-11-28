@@ -352,6 +352,37 @@ a.stretched::after {
   align-items: center;
   gap: 10px;
 }
+@media (max-width: 720px) {
+  /* Retour et titre sur la même ligne, exports en grille sous le titre */
+  .analysis-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    margin-bottom: 16px;
+  }
+  .back {
+    justify-self: start;
+    margin-left: -8px;
+  }
+  .title-block {
+    min-width: 0;
+  }
+  .head-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .head-actions > button {
+    justify-content: center;
+    min-width: 0;
+    padding-inline: 8px;
+  }
+  .head-actions > .primary,
+  .head-actions > .notice {
+    grid-column: 1 / -1;
+  }
+}
 
 .workspace {
   display: grid;
@@ -552,6 +583,7 @@ a.stretched::after {
 }
 .demo .map {
   height: clamp(340px, 52vh, 560px);
+  height: clamp(340px, 52svh, 560px);
 }
 .demo figcaption {
   display: grid;

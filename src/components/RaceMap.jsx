@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import Dial from './ui/Dial.jsx'
 import MapTools from './ui/MapTools.jsx'
 import { splitParts } from '../lib/track.js'
 import { courseSteps } from '../lib/course.js'
 import { formatAngle, formatSpeed } from '../lib/format.js'
+import { isTouchDevice, watchMapSize } from '../lib/mapResize.js'
 
 // Palette de la carte (écran sombre) : turquoise pour la trace, orange pour les bouées,
 // vert pour le départ, blanc pour l'arrivée.
@@ -58,9 +59,17 @@ export default function RaceMap({
   const layers = useRef(null)
   const handlers = useRef({})
   handlers.current = { placing, onPlace, onMoveMark, onMoveLine }
+  const [touchHint, setTouchHint] = useState(false)
 
   useEffect(() => {
-    const map = L.map(container.current, { zoomControl: false })
+    const touch = isTouchDevice()
+    // Sur écran tactile, un doigt fait défiler la page ; le pincement déplace et zoome la carte
+    const map = L.map(container.current, {
+      zoomControl: false,
+      dragging: !touch,
+      tapHold: false,
+      zoomSnap: 0.5,
+    })
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -85,12 +94,25 @@ export default function RaceMap({
       handlers.current.onPlace({ lat, lon: lng })
     })
 
-    const observer = new ResizeObserver(() => map.invalidateSize())
-    observer.observe(container.current)
+    const stopWatching = watchMapSize(map, container.current)
+
+    // Un seul doigt posé sur la carte : on rappelle qu'il en faut deux pour la déplacer
+    let hintTimer = 0
+    const element = container.current
+    const onTouch = (event) => {
+      if (!touch || event.touches.length !== 1 || handlers.current.placing) return
+      if (event.target.closest('.leaflet-marker-icon')) return
+      setTouchHint(true)
+      clearTimeout(hintTimer)
+      hintTimer = setTimeout(() => setTouchHint(false), 1600)
+    }
+    if (touch) element.addEventListener('touchstart', onTouch, { passive: true })
     layers.current = { map, travelled, marks, boat, parts, bounds }
 
     return () => {
-      observer.disconnect()
+      clearTimeout(hintTimer)
+      element.removeEventListener('touchstart', onTouch)
+      stopWatching()
       map.remove()
       layers.current = null
     }
@@ -166,6 +188,7 @@ export default function RaceMap({
 
   return (
     <div className={`map-frame${placing ? ' placing' : ''}`}>
+      <div className="map-stage">
       <div ref={container} className="map" />
       <MapTools
         onZoom={(delta) => layers.current.map.setZoom(layers.current.map.getZoom() + delta)}
@@ -190,6 +213,11 @@ export default function RaceMap({
           />
         )}
       </div>
+      {touchHint && (
+        <div className="map-hint touch" role="status">
+          Deux doigts pour déplacer la carte
+        </div>
+      )}
       {placing && (
         <div className="map-hint" role="status">
           {placing === 'mark'
@@ -197,6 +225,7 @@ export default function RaceMap({
             : `Cliquez pour la ${pending ? '2e' : '1re'} extrémité de ${PLACING_HINTS[placing]}`}
         </div>
       )}
+      </div>
       {children}
     </div>
   )

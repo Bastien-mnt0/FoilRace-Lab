@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import MapTools from './ui/MapTools.jsx'
 import { splitParts } from '../lib/track.js'
+import { isTouchDevice, watchMapSize } from '../lib/mapResize.js'
 
 const latLng = (point) => [point.lat, point.lon]
 
@@ -10,7 +11,7 @@ export default function CompareMap({ entries, marks, focus }) {
   const layers = useRef(null)
 
   useEffect(() => {
-    const map = L.map(container.current, { zoomControl: false })
+    const map = L.map(container.current, { zoomControl: false, dragging: !isTouchDevice(), tapHold: false })
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -18,11 +19,10 @@ export default function CompareMap({ entries, marks, focus }) {
     L.control.scale({ imperial: false }).addTo(map)
     map.setView([0, 0], 2)
     const group = L.layerGroup().addTo(map)
-    const observer = new ResizeObserver(() => map.invalidateSize())
-    observer.observe(container.current)
+    const stopWatching = watchMapSize(map, container.current)
     layers.current = { map, group, bounds: null }
     return () => {
-      observer.disconnect()
+      stopWatching()
       map.remove()
       layers.current = null
     }

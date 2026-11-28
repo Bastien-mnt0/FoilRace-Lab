@@ -22,8 +22,14 @@
   --surface-3: rgba(255, 255, 255, 0.18);
   --hairline-strong: rgba(255, 255, 255, 0.28);
 }
+.map-stage {
+  /* Sur grand écran, les contrôles flottent sur le cadre ; sur mobile, la scène est un bloc à part */
+  display: contents;
+}
+/* svh : hauteur stable, qui ne bouge pas quand la barre d'adresse du mobile se masque */
 .map {
   height: clamp(380px, 64vh, 740px);
+  height: clamp(380px, 64svh, 740px);
 }
 .leaflet-container {
   background: var(--map-bg);
@@ -152,6 +158,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+.map-hint.touch {
+  bottom: 48px;
+  background: var(--map-glass);
+  color: var(--map-text);
+  font-weight: 600;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
 .map-hint {
   position: absolute;
   bottom: 100px;
@@ -312,27 +326,59 @@
 }
 
 @media (max-width: 720px) {
+  .map-stage {
+    position: relative;
+    display: block;
+  }
   .map {
-    height: clamp(340px, 58vh, 520px);
+    height: clamp(300px, 50vh, 460px);
+    height: clamp(300px, 50svh, 460px);
   }
   .map-hint {
-    bottom: 152px;
+    bottom: 40px;
   }
+  .map-tools {
+    top: 10px;
+    left: 10px;
+  }
+  .map-tools button {
+    width: 44px;
+    min-height: 44px;
+  }
+  .badges {
+    top: 10px;
+    right: 10px;
+  }
+
+  /* Replay : posé sous la carte au lieu de la recouvrir, sur une seule ligne */
   .replay {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 8px 12px;
-    bottom: 32px;
-    padding: 8px 12px 10px 8px;
-    border-radius: 26px;
-  }
-  .replay select {
-    grid-column: 1 / -1;
-    justify-self: end;
-    margin-top: -4px;
+    position: static;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 12px;
+    max-width: none;
+    margin: 0;
+    padding: 10px 12px;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    background: color-mix(in srgb, var(--map-bg) 94%, #fff);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
   .replay .play {
-    width: 46px;
-    min-height: 46px;
+    width: 48px;
+    min-height: 48px;
+  }
+  .replay-time {
+    gap: 5px;
+  }
+  .replay-time small {
+    display: none;
+  }
+  .replay select {
+    min-width: 72px;
+    min-height: 44px;
+    margin: 0;
   }
   .dial {
     padding: 4px 12px 4px 4px;
