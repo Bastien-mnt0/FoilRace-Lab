@@ -13,6 +13,7 @@ import {
 } from '../lib/weather.js'
 import { KNOTS_PER_MS } from '../lib/geo.js'
 import { formatAngle, formatDate, formatNumber, formatSpeed, formatTime } from '../lib/format.js'
+import { askConfirm } from '../lib/dialog.js'
 
 const range = (values, format) =>
   values ? `${format(values[0])} à ${format(values[1])}` : '—'
@@ -34,7 +35,15 @@ export default function WeatherPanel({ race, update, samples, analysis, time }) 
   }, [])
 
   const load = async () => {
-    if (weather?.edits.length && !window.confirm('Remplacer les données et effacer vos corrections ?')) {
+    if (
+      weather?.edits.length &&
+      !(await askConfirm({
+        title: 'Remplacer les données météo ?',
+        message: 'Vos corrections manuelles seront effacées.',
+        confirm: 'Remplacer',
+        danger: true,
+      }))
+    ) {
       return
     }
     setBusy(true)

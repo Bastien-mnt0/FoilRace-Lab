@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { listRaces } from '../lib/storage.js'
 import { upgradeRace } from '../lib/race.js'
 import { copyCourse } from '../lib/sectors.js'
+import { askConfirm } from '../lib/dialog.js'
 
 export default function CopyCourse({ raceId, update }) {
   const [sources, setSources] = useState([])
@@ -21,9 +22,17 @@ export default function CopyCourse({ raceId, update }) {
 
   if (!sources.length) return null
 
-  const apply = (id) => {
+  const apply = async (id) => {
     const source = sources.find((race) => race.id === id)
-    if (source && window.confirm(`Remplacer bouées, parcours et lignes par ceux de « ${source.name} » ?`)) {
+    if (
+      source &&
+      (await askConfirm({
+        title: 'Copier ce parcours ?',
+        message: `Les bouées, le parcours et les lignes seront remplacés par ceux de « ${source.name} ».`,
+        confirm: 'Remplacer',
+        danger: true,
+      }))
+    ) {
       update(copyCourse(source))
     }
   }

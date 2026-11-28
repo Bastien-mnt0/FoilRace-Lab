@@ -10,6 +10,7 @@ import { notify } from '../lib/notify.js'
 import { duplicateRace, importFile } from '../lib/race.js'
 import { deleteRace, getRace, listRaces, saveRace } from '../lib/storage.js'
 import { loadDemo } from '../lib/demo.js'
+import { askConfirm, askText } from '../lib/dialog.js'
 import {
   formatClock,
   formatDate,
@@ -57,9 +58,13 @@ export default function Dashboard() {
     const existing = await getRace(race.id)
     if (
       existing &&
-      !window.confirm(
-        `« ${existing.name} » existe déjà. OK : remplacer la version enregistrée. Annuler : restaurer comme nouvelle copie.`,
-      )
+      !(await askConfirm({
+        title: 'Cette régate existe déjà',
+        message: `« ${existing.name} » est déjà enregistrée. Remplacer la version enregistrée, ou restaurer la sauvegarde comme nouvelle copie ?`,
+        confirm: 'Remplacer',
+        cancel: 'Créer une copie',
+        danger: true,
+      }))
     ) {
       race = { ...race, id: crypto.randomUUID(), name: `${race.name} (restaurée)`.slice(0, 80) }
     }
@@ -92,7 +97,13 @@ export default function Dashboard() {
   }
 
   const remove = async (race) => {
-    if (!window.confirm(`Supprimer définitivement « ${race.name} » ? Cette action est irréversible.`)) return
+    const confirmed = await askConfirm({
+      title: 'Supprimer cette régate ?',
+      message: `« ${race.name} » sera supprimée définitivement. Cette action est irréversible.`,
+      confirm: 'Supprimer',
+      danger: true,
+    })
+    if (!confirmed) return
     try {
       await deleteRace(race.id)
       notify(`« ${race.name} » supprimée.`)
@@ -103,7 +114,11 @@ export default function Dashboard() {
   }
 
   const rename = async (race) => {
-    const name = window.prompt('Nouveau nom de la régate', race.name)?.trim().slice(0, 80)
+    const name = await askText({
+      title: 'Renommer la régate',
+      label: 'Nouveau nom',
+      value: race.name,
+    })
     if (!name || name === race.name) return
     try {
       await saveRace({ ...race, name })
