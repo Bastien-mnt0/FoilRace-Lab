@@ -6,17 +6,28 @@ import LivePanel from '../components/LivePanel.jsx'
 import StatsPanel from '../components/StatsPanel.jsx'
 import CoursePanel from '../components/CoursePanel.jsx'
 import SummaryPanel from '../components/SummaryPanel.jsx'
+import WeatherPanel from '../components/WeatherPanel.jsx'
+import ManeuversPanel from '../components/ManeuversPanel.jsx'
+import SectorsPanel from '../components/SectorsPanel.jsx'
+import QualityPanel from '../components/QualityPanel.jsx'
+import ReportButton from '../components/ReportButton.jsx'
 import { useRace } from '../hooks/useRace.js'
 import { useReplay } from '../hooks/useReplay.js'
 import { buildTrack, positionAt } from '../lib/track.js'
-import { summarize, windAnalysis } from '../lib/stats.js'
-import { analyzeCourse, nextMark } from '../lib/course.js'
+import { currentAt, windAt } from '../lib/conditions.js'
+import { nextMark } from '../lib/course.js'
+import { analyzeRace } from '../lib/raceAnalysis.js'
+import { windOrigin } from '../lib/weather.js'
 import { formatDate } from '../lib/format.js'
 
 const TABS = [
   ['stats', 'Statistiques'],
   ['course', 'Parcours et vent'],
   ['summary', 'Résumé'],
+  ['weather', 'Météo'],
+  ['maneuvers', 'Manœuvres'],
+  ['sectors', 'Secteurs'],
+  ['quality', 'Qualité'],
 ]
 
 export default function Analysis({ id }) {
@@ -39,24 +50,28 @@ function Workspace({ race, error, update }) {
   const end = samples[samples.length - 1].t
   const replay = useReplay(start, end)
   const [tab, setTab] = useState('stats')
-  const [placing, setPlacing] = useState(false)
+  const [placing, setPlacing] = useState(null)
+  const [lineStart, setLineStart] = useState(null)
 
   const position = useMemo(() => positionAt(samples, replay.time), [samples, replay.time])
-  const total = useMemo(() => summarize(samples), [samples])
-  const { marks, course, radius, startTime, wind } = race
-  const analysis = useMemo(
-    () => analyzeCourse(samples, { marks, course, radius, startTime }),
-    [samples, marks, course, radius, startTime],
+  const { marks, course, radius, startTime, startLine, finishLine, current } = race
+  const { wind, windShifts, weather, windSource, gpsUncertainty } = race
+  const result = useMemo(
+    () => analyzeRace(race, samples),
+    [
+      samples, marks, course, radius, startTime, startLine, finishLine, current,
+      wind, windShifts, weather, windSource, gpsUncertainty,
+    ],
   )
-  const raceStats = useMemo(
-    () => summarize(samples, analysis.start, analysis.end),
-    [samples, analysis],
-  )
-  const sails = useMemo(
-    () => windAnalysis(samples, analysis.start, analysis.end, wind),
-    [samples, analysis, wind],
-  )
-  const target = nextMark(analysis, marks, course, replay.time)
+  const { analysis, conditions } = result
+  const target = nextMark(analysis, replay.time)
+  const windNow = windAt(conditions, replay.time)
+  const currentNow = currentAt(current, replay.time)
+
+  const startPlacing = (kind) => {
+    setLineStart(null)
+    setPlacing(kind)
+  }
 
   const { toggle } = replay
   useEffect(() => {
@@ -71,16 +86,27 @@ function Workspace({ race, error, update }) {
 
   const selectTab = (key) => {
     setTab(key)
-    if (key !== 'course') setPlacing(false)
+    if (key !== 'course') startPlacing(null)
   }
 
-  const placeMark = ({ lat, lon }) =>
-    update((current) => ({
-      marks: [
-        ...current.marks,
-        { id: crypto.randomUUID(), name: `Bouée ${current.marks.length + 1}`, lat, lon },
-      ],
-    }))
+  const place = ({ lat, lon }) => {
+    if (placing === 'mark') {
+      update((saved) => ({
+        marks: [
+          ...saved.marks,
+          { id: crypto.randomUUID(), name: `Bouée ${saved.marks.length + 1}`, lat, lon },
+        ],
+      }))
+    } else if (!lineStart) {
+      setLineStart({ lat, lon })
+    } else {
+      update({ [placing]: { a: lineStart, b: { lat, lon } } })
+      startPlacing(null)
+    }
+  }
+
+  const moveLine = (key, end, point) =>
+    update((saved) => ({ [key]: { ...saved[key], [end]: point } }))
 
   const moveMark = (markId, point) =>
     update((current) => ({
@@ -99,6 +125,7 @@ function Workspace({ race, error, update }) {
           onChange={(event) => update({ name: event.target.value })}
         />
         <span className="muted">{formatDate(race.date)}</span>
+        <ReportButton race={race} result={result} />
       </div>
       {error && (
         <p className="alert" role="alert">
@@ -113,11 +140,15 @@ function Workspace({ race, error, update }) {
             race={race}
             nextMarkId={target?.id}
             placing={placing}
-            onPlace={placeMark}
+            pending={lineStart}
+            wind={windNow}
+            current={currentNow}
+            onPlace={place}
             onMoveMark={moveMark}
+            onMoveLine={moveLine}
           />
           <ReplayControls replay={replay} start={start} end={end} />
-          <LivePanel position={position} wind={wind} mark={target} />
+          <LivePanel position={position} wind={windNow} current={currentNow} mark={target} />
           <SpeedChart samples={samples} time={replay.time} onSeek={replay.seek} />
         </div>
         <aside className="panel card">
@@ -128,19 +159,54 @@ function Workspace({ race, error, update }) {
               </button>
             ))}
           </div>
-          {tab === 'stats' && <StatsPanel stats={total} ignored={race.ignored} />}
+          {tab === 'stats' && <StatsPanel stats={result.total} ignored={race.ignored} />}
           {tab === 'course' && (
             <CoursePanel
               race={race}
               update={update}
               placing={placing}
-              setPlacing={setPlacing}
+              startPlacing={startPlacing}
               time={replay.time}
+              windNow={windNow}
               trackStart={start}
             />
           )}
           {tab === 'summary' && (
-            <SummaryPanel analysis={analysis} stats={raceStats} sails={sails} onSeek={replay.seek} />
+            <SummaryPanel
+              analysis={analysis}
+              stats={result.stats}
+              water={result.water}
+              sails={result.sails}
+              conditions={conditions}
+              origin={windOrigin(race)}
+              warnings={result.warnings}
+              onSeek={replay.seek}
+              onShowQuality={() => selectTab('quality')}
+            />
+          )}
+          {tab === 'weather' && (
+            <WeatherPanel
+              race={race}
+              update={update}
+              samples={samples}
+              analysis={analysis}
+              time={replay.time}
+            />
+          )}
+          {tab === 'maneuvers' && (
+            <ManeuversPanel maneuvers={result.maneuvers} start={analysis.start} onSeek={replay.seek} />
+          )}
+          {tab === 'sectors' && (
+            <SectorsPanel raceId={race.id} sectors={result.sectors} onSeek={replay.seek} />
+          )}
+          {tab === 'quality' && (
+            <QualityPanel
+              quality={result.quality}
+              warnings={result.warnings}
+              uncertainty={gpsUncertainty}
+              update={update}
+              onSeek={replay.seek}
+            />
           )}
         </aside>
       </div>

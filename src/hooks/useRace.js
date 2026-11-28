@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getRace, saveRace } from '../lib/storage.js'
+import { upgradeRace } from '../lib/race.js'
 
 export function useRace(id) {
   const [race, setRace] = useState()
@@ -11,7 +12,7 @@ export function useRace(id) {
     getRace(id)
       .then((found) => {
         if (!active) return
-        latest.current = found ?? null
+        latest.current = found ? upgradeRace(found) : null
         setRace(latest.current)
       })
       .catch(() => active && setError('Impossible de lire le stockage du navigateur.'))

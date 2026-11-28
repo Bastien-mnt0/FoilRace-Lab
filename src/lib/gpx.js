@@ -37,7 +37,8 @@ export function parseGpx(text, Parser = globalThis.DOMParser) {
         untimed += 1
         continue
       }
-      points.push({ lat, lon, t, seg: segmentIndex })
+      const hdop = Number(childText(node, 'hdop') || NaN)
+      points.push({ lat, lon, t, seg: segmentIndex, ...(Number.isFinite(hdop) && { hdop }) })
     }
   })
 

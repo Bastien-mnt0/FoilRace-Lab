@@ -1,4 +1,5 @@
 import Stat from './Stat.jsx'
+import StartReport from './StartReport.jsx'
 import {
   formatAngle,
   formatDistance,
@@ -15,27 +16,67 @@ const SAILS = [
   ['downwind', `Portant (plus de ${DOWNWIND_LIMIT}°)`],
 ]
 
-export default function SummaryPanel({ analysis, stats, sails, onSeek }) {
-  const rounded = analysis.legs.filter((leg) => leg.passage).length
+const SIDES = { port: 'à bâbord', starboard: 'à tribord' }
+
+const FAILURES = {
+  'wrong-side': 'Contournement du mauvais côté détecté.',
+  'wrong-direction': 'Ligne franchie uniquement dans le mauvais sens.',
+  'not-detected': 'Passage non détecté.',
+  blocked: 'Non évalué : une étape précédente n’est pas validée.',
+}
+
+const verification = (leg) => {
+  if (leg.finish) return leg.directionChecked ? 'Sens vérifié' : 'Sens non vérifiable'
+  if (!leg.side) return 'Côté libre : distance seule'
+  return leg.sideChecked ? `Laissée ${SIDES[leg.side]} : vérifié` : 'Côté non vérifiable'
+}
+
+export default function SummaryPanel({
+  analysis,
+  stats,
+  water,
+  sails,
+  conditions,
+  origin,
+  warnings,
+  onSeek,
+  onShowQuality,
+}) {
+  const passed = analysis.legs.filter((leg) => leg.passage).length
   const status =
     analysis.legs.length === 0
       ? 'Aucun parcours défini : du départ à la fin de la trace.'
       : analysis.completed
-        ? 'Parcours complet : du départ à la dernière bouée.'
-        : `${rounded}/${analysis.legs.length} passage(s) détecté(s) : bilan jusqu'à la fin de la trace.`
+        ? 'Parcours complet : tous les contrôles demandés sont validés.'
+        : analysis.line && !analysis.line.passage
+          ? "Départ non validé : bilan jusqu'à la fin de la trace."
+          : `${passed}/${analysis.legs.length} étape(s) validée(s) : bilan jusqu'à la fin de la trace.`
 
   return (
     <>
       <section>
         <h2>Résumé de performance</h2>
         <p className="muted">{status}</p>
+        {warnings.length > 0 && (
+          <button className="wide warning" onClick={onShowQuality}>
+            {warnings.length} alerte(s) de précision : voir « Qualité »
+          </button>
+        )}
         <div className="stats">
           <Stat label={analysis.completed ? 'Temps de course' : 'Durée analysée'} value={formatDuration(stats.duration)} />
           <Stat label="Distance parcourue" value={formatDistance(stats.distance)} />
           <Stat label="Vitesse moyenne" value={formatSpeed(stats.averageSpeed)} />
           <Stat label="Vitesse max" value={formatSpeed(stats.maxSpeed)} />
+          {water && (
+            <>
+              <Stat label="Distance surface" value={formatDistance(water.distance)} />
+              <Stat label="Moyenne surface" value={formatSpeed(water.averageSpeed)} />
+            </>
+          )}
         </div>
       </section>
+
+      {analysis.line && <StartReport analysis={analysis} onSeek={onSeek} />}
 
       <section>
         <h2>Allures et VMG</h2>
@@ -69,8 +110,11 @@ export default function SummaryPanel({ analysis, stats, sails, onSeek }) {
           })}
         {sails && (
           <p className="muted">
-            Calculs avec un vent constant et le déplacement sur le fond (courant non corrigé). Au
-            portant, une VMG positive signifie une progression sous le vent.
+            {conditions.windShifts.length > 1 ? 'Vent variable' : 'Vent constant'} ({origin}),{' '}
+            {conditions.current.length
+              ? 'allures calculées sur la surface après correction du courant saisi.'
+              : 'allures calculées sur le fond : aucun courant saisi.'}{' '}
+            Au portant, une VMG positive signifie une progression sous le vent.
           </p>
         )}
       </section>
@@ -81,12 +125,20 @@ export default function SummaryPanel({ analysis, stats, sails, onSeek }) {
           {analysis.legs.map((leg, i) => (
             <article key={`${leg.mark.id}-${i}`} className="block">
               <h3>
-                {i + 1}. Vers {leg.mark.name}
+                {i + 1}. Vers {leg.finish ? "la ligne d'arrivée" : leg.mark.name}
               </h3>
               {!leg.passage ? (
-                <p className="muted">Passage non détecté.</p>
+                <>
+                  <p className={leg.wrong ? 'notice' : 'muted'}>{FAILURES[leg.reason]}</p>
+                  {leg.wrong && (
+                    <button className="wide" onClick={() => onSeek(leg.wrong.t)}>
+                      Voir à {formatTime(leg.wrong.t)}
+                    </button>
+                  )}
+                </>
               ) : (
                 <>
+                  <p className="muted">{verification(leg)}</p>
                   <div className="stats">
                     <Stat label="Temps" value={formatDuration(leg.stats.duration)} />
                     <Stat label="Distance" value={formatDistance(leg.stats.distance)} />
@@ -97,7 +149,12 @@ export default function SummaryPanel({ analysis, stats, sails, onSeek }) {
                       hint="Distance parcourue divisée par le rapprochement direct"
                       value={leg.extraRatio ? `×${leg.extraRatio.toFixed(2).replace('.', ',')}` : '—'}
                     />
-                    <Stat label="Passage au plus près" value={formatDistance(leg.passage.distance)} />
+                    {!leg.finish && (
+                      <Stat
+                        label={leg.sideChecked ? 'Distance au contrôle' : 'Passage au plus près'}
+                        value={formatDistance(leg.passage.distance)}
+                      />
+                    )}
                   </div>
                   <button className="wide" onClick={() => onSeek(leg.passage.t)}>
                     Voir le passage à {formatTime(leg.passage.t)}

@@ -1,7 +1,19 @@
 import WindControl from './WindControl.jsx'
+import CurrentControl from './CurrentControl.jsx'
+import LineControl from './LineControl.jsx'
+import CopyCourse from './CopyCourse.jsx'
 import { formatTime } from '../lib/format.js'
+import { MAX_ROUNDING_DISTANCE } from '../lib/geometry.js'
 
-export default function CoursePanel({ race, update, placing, setPlacing, time, trackStart }) {
+export default function CoursePanel({
+  race,
+  update,
+  placing,
+  startPlacing,
+  time,
+  windNow,
+  trackStart,
+}) {
   const nameOf = (id) => race.marks.find((mark) => mark.id === id)?.name
 
   const rename = (id, name) =>
@@ -12,7 +24,12 @@ export default function CoursePanel({ race, update, placing, setPlacing, time, t
   const removeMark = (id) =>
     update((current) => ({
       marks: current.marks.filter((mark) => mark.id !== id),
-      course: current.course.filter((step) => step !== id),
+      course: current.course.filter((step) => step.markId !== id),
+    }))
+
+  const setSide = (index, side) =>
+    update((current) => ({
+      course: current.course.map((step, i) => (i === index ? { ...step, side } : step)),
     }))
 
   const move = (index, delta) =>
@@ -25,16 +42,31 @@ export default function CoursePanel({ race, update, placing, setPlacing, time, t
 
   return (
     <>
-      <WindControl wind={race.wind} onChange={(wind) => update({ wind })} />
+      {race.windSource === 'weather' && race.weather ? (
+        <section>
+          <h2>Direction du vent</h2>
+          <p className="muted">
+            Les calculs utilisent la météo historique. Corrigez-la dans l'onglet « Météo » ou
+            revenez à votre vent manuel.
+          </p>
+          <button className="wide" onClick={() => update({ windSource: 'manual' })}>
+            Revenir au vent manuel
+          </button>
+        </section>
+      ) : (
+        <WindControl race={race} update={update} time={time} windNow={windNow} />
+      )}
+      <CurrentControl readings={race.current} update={update} time={time} />
 
       <section>
         <h2>Bouées</h2>
+        <CopyCourse raceId={race.id} update={update} />
         <button
-          className={placing ? 'primary wide' : 'wide'}
-          aria-pressed={placing}
-          onClick={() => setPlacing(!placing)}
+          className={placing === 'mark' ? 'primary wide' : 'wide'}
+          aria-pressed={placing === 'mark'}
+          onClick={() => startPlacing(placing === 'mark' ? null : 'mark')}
         >
-          {placing ? 'Terminer le placement' : 'Placer des bouées'}
+          {placing === 'mark' ? 'Terminer le placement' : 'Placer des bouées'}
         </button>
         {race.marks.length === 0 && <p className="muted">Aucune bouée placée.</p>}
         <ol className="list">
@@ -49,7 +81,11 @@ export default function CoursePanel({ race, update, placing, setPlacing, time, t
               />
               <button
                 title="Ajouter au parcours"
-                onClick={() => update((current) => ({ course: [...current.course, mark.id] }))}
+                onClick={() =>
+                  update((current) => ({
+                    course: [...current.course, { markId: mark.id, side: null }],
+                  }))
+                }
               >
                 + Parcours
               </button>
@@ -70,10 +106,19 @@ export default function CoursePanel({ race, update, placing, setPlacing, time, t
           </p>
         )}
         <ol className="list">
-          {race.course.map((id, i) => (
-            <li key={`${id}-${i}`}>
+          {race.course.map(({ markId, side }, i) => (
+            <li key={`${markId}-${i}`}>
               <span className="badge">{i + 1}</span>
-              <span className="grow">{nameOf(id)}</span>
+              <span className="grow">{nameOf(markId)}</span>
+              <select
+                aria-label={`Côté de passage, étape ${i + 1}`}
+                value={side ?? ''}
+                onChange={(event) => setSide(i, event.target.value || null)}
+              >
+                <option value="">Côté libre</option>
+                <option value="port">Laisser à bâbord</option>
+                <option value="starboard">Laisser à tribord</option>
+              </select>
               <button aria-label="Monter" disabled={i === 0} onClick={() => move(i, -1)}>
                 ↑
               </button>
@@ -93,8 +138,13 @@ export default function CoursePanel({ race, update, placing, setPlacing, time, t
           ))}
         </ol>
 
+        <p className="muted">
+          Avec un côté imposé, le contournement est contrôlé (jusqu'à {MAX_ROUNDING_DISTANCE} m de
+          la bouée). En côté libre, seule la distance compte.
+        </p>
+
         <label className="field">
-          <span>Rayon de validation : {race.radius} m</span>
+          <span>Rayon de validation (côté libre) : {race.radius} m</span>
           <input
             type="range"
             min="5"
@@ -107,17 +157,46 @@ export default function CoursePanel({ race, update, placing, setPlacing, time, t
 
         <div className="field">
           <span>
-            Départ : {race.startTime === null ? `début de trace (${formatTime(trackStart)})` : formatTime(race.startTime)}
+            Signal de départ :{' '}
+            {race.startTime !== null
+              ? formatTime(race.startTime)
+              : race.startLine
+                ? 'non réglé'
+                : `début de trace (${formatTime(trackStart)})`}
           </span>
           <div className="row">
             <button onClick={() => update({ startTime: Math.round(time) })}>
-              Départ au curseur
+              Signal au curseur
             </button>
             <button disabled={race.startTime === null} onClick={() => update({ startTime: null })}>
               Réinitialiser
             </button>
           </div>
         </div>
+      </section>
+
+      <section>
+        <h2>Lignes</h2>
+        <LineControl
+          title="Ligne de départ"
+          kind="startLine"
+          line={race.startLine}
+          placing={placing}
+          startPlacing={startPlacing}
+          update={update}
+        />
+        <LineControl
+          title="Ligne d'arrivée"
+          kind="finishLine"
+          line={race.finishLine}
+          placing={placing}
+          startPlacing={startPlacing}
+          update={update}
+        />
+        <p className="muted">
+          Le sens de franchissement est déduit de la première bouée (départ) et de la dernière
+          (arrivée) du parcours.
+        </p>
       </section>
     </>
   )

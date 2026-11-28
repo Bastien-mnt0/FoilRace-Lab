@@ -5,6 +5,16 @@ import { summarize, windAnalysis } from '../src/lib/stats.js'
 import { analyzeCourse, nextMark, vmgToMark } from '../src/lib/course.js'
 import { markAt, synthetic, T0 } from './helpers.js'
 
+const steady = (wind) => ({ wind, windShifts: [], current: [] })
+const plan = (overrides) => ({
+  radius: 10,
+  startTime: null,
+  startLine: null,
+  finishLine: null,
+  ...overrides,
+})
+const free = (...ids) => ids.map((markId) => ({ markId, side: null }))
+
 const near = (actual, expected, tolerance = 0.01) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} ≠ ${expected}`)
 
@@ -72,7 +82,7 @@ test('interpolation du replay et bornes', () => {
 
 test('VMG au près et au portant, amures', () => {
   const samples = buildTrack(synthetic([[45, 6, 60], [315, 6, 60], [180, 8, 60]]))
-  const sails = windAnalysis(samples, samples[0].t, samples.at(-1).t, 0)
+  const sails = windAnalysis(samples, samples[0].t, samples.at(-1).t, steady(0))
   near(sails.upwind.seconds, 120)
   near(sails.upwind.vmg, 6 * Math.SQRT1_2)
   near(sails.upwind.angle, 45)
@@ -81,7 +91,7 @@ test('VMG au près et au portant, amures', () => {
   near(sails.downwind.bestVmg, 8)
   near(sails.upwind.bestVmg, 6 * Math.SQRT1_2)
   assert.equal(sails.reach.seconds, 0)
-  assert.equal(windAnalysis(samples, samples[0].t, samples.at(-1).t, null), null)
+  assert.equal(windAnalysis(samples, samples[0].t, samples.at(-1).t, steady(null)), null)
 })
 
 test('passages de bouées entre deux points, dans l’ordre, avec laps', () => {
@@ -91,20 +101,20 @@ test('passages de bouées entre deux points, dans l’ordre, avec laps', () => {
   const samples = buildTrack(points)
   const marks = [markAt('haut', 480, 3), markAt('bas', 20, 3)]
   const course = ['haut', 'bas', 'haut']
-  const result = analyzeCourse(samples, { marks, course, radius: 10, startTime: null })
+  const result = analyzeCourse(samples, plan({ marks, course: free(...course) }))
   assert.equal(result.completed, true)
   const expected = [96, 196, 296]
   result.legs.forEach((leg, i) => {
     near((leg.passage.t - T0) / 1000, expected[i], 0.05)
     near(leg.passage.distance, 3, 0.05)
   })
-  assert.equal(nextMark(result, marks, course, T0 + 150000).id, 'bas')
+  assert.equal(nextMark(result, T0 + 150000).id, 'bas')
 })
 
 test('passage non détecté : les bords suivants ne sont pas inventés', () => {
   const samples = buildTrack(synthetic([[0, 5, 100]]))
   const marks = [markAt('loin', 200, 500), markAt('surTrace', 400, 0)]
-  const result = analyzeCourse(samples, { marks, course: ['loin', 'surTrace'], radius: 20, startTime: null })
+  const result = analyzeCourse(samples, plan({ marks, course: free('loin', 'surTrace'), radius: 20 }))
   assert.equal(result.completed, false)
   assert.deepEqual(result.legs.map((leg) => leg.passage), [null, null])
   assert.equal(result.end, samples.at(-1).t)
@@ -113,7 +123,7 @@ test('passage non détecté : les bords suivants ne sont pas inventés', () => {
 test('heure de départ et VMG vers la bouée', () => {
   const samples = buildTrack(synthetic([[0, 5, 100]]))
   const marks = [markAt('m', 400, 0)]
-  const result = analyzeCourse(samples, { marks, course: ['m'], radius: 10, startTime: T0 + 20000 })
+  const result = analyzeCourse(samples, plan({ marks, course: free('m'), startTime: T0 + 20000 }))
   assert.equal(result.start, T0 + 20000)
   near(result.legs[0].passage.t - T0, 80000, 5)
   near(result.legs[0].vmc, 5)

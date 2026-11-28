@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import { splitParts } from '../lib/track.js'
-import { courseMarks } from '../lib/course.js'
+import { courseSteps } from '../lib/course.js'
+import { formatAngle, formatSpeed } from '../lib/format.js'
 
 const boatIcon = L.divIcon({
   className: 'boat-icon',
@@ -10,19 +11,38 @@ const boatIcon = L.divIcon({
   iconAnchor: [15, 15],
 })
 
-const markIcon = (label, active) =>
+const markIcon = (label, active, extra = '') =>
   L.divIcon({
-    className: `mark-icon${active ? ' active' : ''}`,
+    className: `mark-icon${active ? ' active' : ''}${extra}`,
     html: `<span>${label}</span>`,
     iconSize: [26, 26],
     iconAnchor: [13, 13],
   })
 
-export default function RaceMap({ samples, position, race, nextMarkId, placing, onPlace, onMoveMark }) {
+const LINES = [
+  ['startLine', 'Départ', 'D', '#4ade80'],
+  ['finishLine', 'Arrivée', 'A', '#f472b6'],
+]
+
+const PLACING_HINTS = { startLine: 'la ligne de départ', finishLine: "la ligne d'arrivée" }
+
+export default function RaceMap({
+  samples,
+  position,
+  race,
+  nextMarkId,
+  placing,
+  pending,
+  wind,
+  current,
+  onPlace,
+  onMoveMark,
+  onMoveLine,
+}) {
   const container = useRef(null)
   const layers = useRef(null)
   const handlers = useRef({})
-  handlers.current = { placing, onPlace, onMoveMark }
+  handlers.current = { placing, onPlace, onMoveMark, onMoveLine }
 
   useEffect(() => {
     const map = L.map(container.current, { zoomControl: true })
@@ -76,12 +96,37 @@ export default function RaceMap({ samples, position, race, nextMarkId, placing, 
   useEffect(() => {
     const { marks: group } = layers.current
     group.clearLayers()
-    const sequence = courseMarks(race.marks, race.course)
+    const sequence = courseSteps(race.marks, race.course).map((step) => step.mark)
     if (sequence.length > 1) {
       L.polyline(
         sequence.map((mark) => [mark.lat, mark.lon]),
         { color: '#f8fafc', weight: 1.5, dashArray: '6 8', opacity: 0.7, interactive: false },
       ).addTo(group)
+    }
+    for (const [key, name, label, color] of LINES) {
+      const line = race[key]
+      if (!line) continue
+      L.polyline(
+        [
+          [line.a.lat, line.a.lon],
+          [line.b.lat, line.b.lon],
+        ],
+        { color, weight: 4, interactive: false },
+      ).addTo(group)
+      for (const end of ['a', 'b']) {
+        const handle = L.marker([line[end].lat, line[end].lon], {
+          icon: markIcon(label, false, ` line-end ${key}`),
+          draggable: true,
+          title: `${name} : extrémité`,
+        }).addTo(group)
+        handle.on('dragend', () => {
+          const { lat, lng } = handle.getLatLng().wrap()
+          handlers.current.onMoveLine(key, end, { lat, lon: lng })
+        })
+      }
+    }
+    if (pending) {
+      L.circle([pending.lat, pending.lon], { radius: 4, color: '#fbbf24', interactive: false }).addTo(group)
     }
     race.marks.forEach((mark, i) => {
       const active = mark.id === nextMarkId
@@ -102,7 +147,7 @@ export default function RaceMap({ samples, position, race, nextMarkId, placing, 
         handlers.current.onMoveMark(mark.id, { lat, lon: lng })
       })
     })
-  }, [samples, race.marks, race.course, race.radius, nextMarkId])
+  }, [samples, race.marks, race.course, race.radius, race.startLine, race.finishLine, pending, nextMarkId])
 
   return (
     <div className={`map-frame${placing ? ' placing' : ''}`}>
@@ -113,15 +158,31 @@ export default function RaceMap({ samples, position, race, nextMarkId, placing, 
       >
         Recentrer
       </button>
-      {race.wind !== null && (
-        <div className="wind-badge" title="Le vent vient de cette direction">
-          <svg viewBox="0 0 24 24" style={{ transform: `rotate(${race.wind + 180}deg)` }}>
-            <path d="M12 2l6 9h-4v11h-4V11H6z" />
-          </svg>
-          <span>Vent {race.wind}°</span>
+      <div className="badges">
+        {wind !== null && (
+          <div className="wind-badge" title="Le vent vient de cette direction">
+            <svg viewBox="0 0 24 24" style={{ transform: `rotate(${wind + 180}deg)` }}>
+              <path d="M12 2l6 9h-4v11h-4V11H6z" />
+            </svg>
+            <span>Vent {formatAngle(wind)}</span>
+          </div>
+        )}
+        {current && (
+          <div className="wind-badge" title="Le courant porte vers cette direction">
+            <svg viewBox="0 0 24 24" style={{ transform: `rotate(${current.course ?? 0}deg)` }}>
+              <path d="M12 2l6 9h-4v11h-4V11H6z" />
+            </svg>
+            <span>Courant {formatSpeed(current.speed)}</span>
+          </div>
+        )}
+      </div>
+      {placing && (
+        <div className="map-hint">
+          {placing === 'mark'
+            ? 'Cliquez sur la carte pour poser une bouée'
+            : `Cliquez pour la ${pending ? '2e' : '1re'} extrémité de ${PLACING_HINTS[placing]}`}
         </div>
       )}
-      {placing && <div className="map-hint">Cliquez sur la carte pour poser une bouée</div>}
     </div>
   )
 }

@@ -29,3 +29,20 @@ export const formatTime = (t) => new Date(t).toLocaleTimeString('fr-FR')
 export const formatAngle = (deg) => (missing(deg) ? '—' : `${Math.round(deg) % 360}°`)
 
 export const formatPercent = (ratio) => (missing(ratio) ? '—' : `${Math.round(ratio * 100)} %`)
+
+export const formatSeconds = (seconds) =>
+  missing(seconds) ? '—' : `${decimal(seconds, seconds < 100 ? 1 : 0)} s`
+
+export const formatLoss = (meters) => {
+  if (missing(meters)) return '—'
+  return meters < -0.5 ? `gain ${formatDistance(-meters)}` : formatDistance(Math.max(0, meters))
+}
+
+export const formatNumber = (value, digits = 1) => (missing(value) ? '—' : decimal(value, digits))
+
+export const formatDelta = (value, format) => {
+  if (missing(value)) return '—'
+  const text = format(Math.abs(value))
+  if (text === format(0)) return `= ${text}`
+  return `${value > 0 ? '+' : '−'}${text}`
+}

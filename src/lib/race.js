@@ -1,6 +1,7 @@
 import { parseGpx } from './gpx.js'
 import { buildTrack } from './track.js'
 import { summarize } from './stats.js'
+import { DEFAULT_UNCERTAINTY } from './quality.js'
 
 export const MAX_FILE_SIZE = 25 * 1024 * 1024
 export const DEFAULT_RADIUS = 30
@@ -20,7 +21,7 @@ export function createRace(text, fileName, Parser) {
   if (!stats.recorded) {
     throw new Error('Trace inexploitable : les points sont espacés de plus de 60 secondes.')
   }
-  return {
+  return upgradeRace({
     id: crypto.randomUUID(),
     name: parsed.name || fileName.replace(/\.gpx$/i, ''),
     fileName,
@@ -34,8 +35,22 @@ export function createRace(text, fileName, Parser) {
     course: [],
     radius: DEFAULT_RADIUS,
     startTime: null,
-  }
+  })
 }
+
+export const upgradeRace = (race) => ({
+  windShifts: [],
+  current: [],
+  startLine: null,
+  finishLine: null,
+  weather: null,
+  windSource: 'manual',
+  gpsUncertainty: DEFAULT_UNCERTAINTY,
+  ...race,
+  course: race.course.map((step) =>
+    typeof step === 'string' ? { markId: step, side: null } : step,
+  ),
+})
 
 export async function importFile(file) {
   if (!/\.gpx$/i.test(file.name)) throw new Error('Seuls les fichiers .gpx sont acceptés.')

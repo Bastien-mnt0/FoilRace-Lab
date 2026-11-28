@@ -1,25 +1,26 @@
 import { bearing, closestOnSegment, distance, velocityToward } from './geo.js'
-import { indexAt, positionAt } from './track.js'
+import { positionAt } from './track.js'
 import { summarize } from './stats.js'
+import {
+  findLineCrossing,
+  findRounding,
+  isOverEarly,
+  lineSide,
+  midpoint,
+  roundingRay,
+  segmentsAfter,
+} from './geometry.js'
 
 export function findPassage(samples, mark, after, radius) {
   let best = null
-  for (let i = indexAt(samples, after); i < samples.length - 1; i += 1) {
-    const a = samples[i]
-    const b = samples[i + 1]
-    if (a.part !== b.part) {
-      if (best) break
-      continue
-    }
-    const start = a.t >= after ? a : positionAt(samples, after)
-    if (b.t <= start.t) continue
-    const closest = closestOnSegment(mark, start, b)
+  let part = null
+  for (const [a, b] of segmentsAfter(samples, after)) {
+    if (best && a.part !== part) break
+    const closest = closestOnSegment(mark, a, b)
     if (closest.distance <= radius) {
       if (!best || closest.distance < best.distance) {
-        best = {
-          t: Math.round(start.t + (b.t - start.t) * closest.ratio),
-          distance: closest.distance,
-        }
+        best = { t: Math.round(a.t + (b.t - a.t) * closest.ratio), distance: closest.distance }
+        part = a.part
       }
       if (distance(mark, b) > radius) break
     } else if (best) {
@@ -29,52 +30,115 @@ export function findPassage(samples, mark, after, radius) {
   return best
 }
 
-export const courseMarks = (marks, course) =>
-  course.map((id) => marks.find((mark) => mark.id === id)).filter(Boolean)
+export const courseSteps = (marks, course) =>
+  course.flatMap(({ markId, side }) => {
+    const mark = marks.find((candidate) => candidate.id === markId)
+    return mark ? [{ mark, side }] : []
+  })
 
-export function analyzeCourse(samples, { marks, course, radius, startTime }) {
+function measureLeg(samples, from, passage, target) {
+  const origin = positionAt(samples, from)
+  const arrival = positionAt(samples, passage.t)
+  const stats = summarize(samples, from, passage.t)
+  const direct = distance(origin, target)
+  const progress = direct - distance(arrival, target)
+  return {
+    from,
+    to: passage.t,
+    stats,
+    extraRatio: progress > 1 ? stats.distance / progress : null,
+    vmc: stats.duration ? progress / stats.duration : null,
+  }
+}
+
+function analyzeStart(samples, line, signal, firstMark) {
+  if (!line) return null
+  const courseSide = firstMark ? lineSide(line, firstMark) : 0
+  const { passage, wrongWay } = findLineCrossing(samples, line, signal ?? samples[0].t, courseSide)
+  return {
+    passage,
+    wrongWay,
+    directionChecked: courseSide !== 0,
+    early: signal !== null && isOverEarly(samples, line, signal, courseSide),
+    delay: passage && signal !== null ? (passage.t - signal) / 1000 : null,
+    speed: passage ? positionAt(samples, passage.t).speed : null,
+  }
+}
+
+export function analyzeCourse(
+  samples,
+  { marks, course, radius, startTime, startLine, finishLine },
+) {
   const first = samples[0].t
-  const last = samples[samples.length - 1].t
-  const start = Math.min(Math.max(startTime ?? first, first), last)
-  const sequence = courseMarks(marks, course)
+  const last = samples.at(-1).t
+  const signal = startTime === null ? null : Math.min(Math.max(startTime, first), last)
+  const steps = courseSteps(marks, course)
+  const start = analyzeStart(samples, startLine, signal, steps[0]?.mark)
+  const begin = signal ?? start?.passage?.t ?? first
   const legs = []
-  let from = start
-  let blocked = false
+  let legStart = begin
+  let searchFrom = start?.passage?.t ?? begin
+  let blocked = Boolean(start && !start.passage)
 
-  for (const mark of sequence) {
-    const passage = blocked ? null : findPassage(samples, mark, from, radius)
+  steps.forEach(({ mark, side }, i) => {
+    if (blocked) {
+      legs.push({ mark, side, passage: null, reason: 'blocked' })
+      return
+    }
+    const previous =
+      steps[i - 1]?.mark ?? (startLine ? midpoint(startLine) : positionAt(samples, begin))
+    const next = steps[i + 1]?.mark ?? (finishLine ? midpoint(finishLine) : null)
+    const ray = side ? roundingRay(mark, side, previous, next) : null
+    const rounding = ray === null ? null : findRounding(samples, mark, side, ray, next, searchFrom)
+    const passage = rounding ? rounding.passage : findPassage(samples, mark, searchFrom, radius)
     if (!passage) {
       blocked = true
-      legs.push({ mark, passage: null })
-      continue
+      const reason = rounding?.wrongSide ? 'wrong-side' : 'not-detected'
+      legs.push({ mark, side, passage: null, reason, wrong: rounding?.wrongSide ?? null })
+      return
     }
-    const origin = positionAt(samples, from)
-    const arrival = positionAt(samples, passage.t)
-    const stats = summarize(samples, from, passage.t)
-    const direct = distance(origin, mark)
-    const progress = direct - distance(arrival, mark)
     legs.push({
       mark,
+      side,
+      sideChecked: ray !== null,
       passage,
-      from,
-      to: passage.t,
-      stats,
-      direct,
-      extraRatio: direct > radius ? stats.distance / progress : null,
-      vmc: stats.duration ? progress / stats.duration : null,
+      ...measureLeg(samples, legStart, passage, mark),
     })
-    from = passage.t
+    legStart = passage.t
+    searchFrom = passage.t
+  })
+
+  if (finishLine) {
+    const target = { id: 'finish', name: 'Arrivée', ...midpoint(finishLine) }
+    const leg = { mark: target, finish: true, passage: null }
+    if (blocked) {
+      legs.push({ ...leg, reason: 'blocked' })
+    } else {
+      const lastMark = steps.at(-1)?.mark
+      const toward = lastMark ? -lineSide(finishLine, lastMark) : 0
+      const { passage, wrongWay } = findLineCrossing(samples, finishLine, searchFrom + 1, toward)
+      if (passage) {
+        legs.push({
+          ...leg,
+          passage,
+          directionChecked: toward !== 0,
+          ...measureLeg(samples, legStart, passage, passage),
+        })
+        legStart = passage.t
+      } else {
+        blocked = true
+        const reason = wrongWay ? 'wrong-direction' : 'not-detected'
+        legs.push({ ...leg, reason, wrong: wrongWay })
+      }
+    }
   }
 
-  const completed = sequence.length > 0 && !blocked
-  return { start, end: completed ? from : last, completed, legs }
+  const completed = legs.length > 0 && !blocked
+  return { start: begin, end: completed ? legStart : last, signal, line: start, completed, legs }
 }
 
-export function nextMark(analysis, marks, course, t) {
-  const sequence = courseMarks(marks, course)
-  const index = analysis.legs.findIndex((leg) => !leg.passage || leg.passage.t > t)
-  return index === -1 ? null : sequence[index]
-}
+export const nextMark = (analysis, t) =>
+  analysis.legs.find((leg) => !leg.passage || leg.passage.t > t)?.mark ?? null
 
 export const vmgToMark = (position, mark) =>
   position.course === null

@@ -23,10 +23,48 @@ Ouvrir l'adresse affichée (par défaut http://localhost:5173).
 ## Utilisation
 
 1. Importer un ou plusieurs fichiers GPX (points `trkpt` horodatés, 25 Mo maximum par fichier).
-2. Dans « Parcours et vent », saisir la direction d'où vient le vent.
-3. Activer « Placer des bouées », cliquer sur la carte, puis ajouter les bouées au parcours dans l'ordre de passage.
-4. Si besoin, placer le curseur au signal de départ puis choisir « Départ au curseur ».
-5. Consulter l'onglet « Résumé ». La barre d'espace lance ou met en pause le replay.
+2. Dans « Parcours et vent », saisir la direction d'où vient le vent. Pour un vent variable, placer le curseur, saisir une direction et ajouter un relevé.
+3. Facultatif : saisir le courant (direction vers laquelle il porte et vitesse en nœuds), constant ou par relevés.
+4. Placer les bouées, les ajouter au parcours dans l'ordre et choisir le côté de passage de chaque étape.
+5. Facultatif : tracer les lignes de départ et d'arrivée (deux clics par ligne), puis placer le curseur au signal et choisir « Signal au curseur ».
+6. Consulter l'onglet « Résumé ». La barre d'espace lance ou met en pause le replay.
+
+## Météo, manœuvres, comparaison et rapport
+
+| Fonction | Où | À savoir |
+| --- | --- | --- |
+| Météo historique | Onglet « Météo » | Récupérée à la demande. Le vent météo ne sert aux calculs qu'après « Utiliser ce vent pour les calculs » |
+| Corrections | Onglet « Météo » | Valeurs d'origine conservées. Observations ajoutables au curseur |
+| Manœuvres | Onglet « Manœuvres » | Nécessite une direction de vent |
+| Secteurs et écarts | Onglet « Secteurs » | Comparaison si même rang et extrémités à moins de 75 m |
+| Parcours commun | « Parcours et vent » | « Reprendre le parcours d'une autre régate » |
+| Comparaison | Menu « Comparer » | 2 à 6 régates |
+| Rapport | Bouton « Rapport PDF » | Carte vectorielle sans fond cartographique |
+| Qualité | Onglet « Qualité » | La marge de position est une hypothèse réglable (10 m par défaut) |
+
+### Données météo
+
+[Weather data by Open-Meteo.com](https://open-meteo.com/), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). L'API gratuite est réservée à un usage non commercial et soumise à des [limites](https://open-meteo.com/en/terms). La demande contient les dates et la position moyenne arrondie à 0,01°.
+
+| Source | Pas | Précision |
+| --- | --- | --- |
+| Prévisions archivées (choisie en premier à partir de 2022) | 15 min | Natif seulement en Europe centrale et en Amérique du Nord, interpolé ailleurs. Rafales non natives en Europe centrale |
+| Archive historique (repli) | 1 h | Maille d'environ 9 à 25 km |
+
+Direction, vent moyen et température sont interpolés. Rafales et précipitations restent attachées à leur intervalle. Le cumul de pluie sur la course est estimé au prorata.
+
+### Manœuvres
+
+| Valeur | Définition |
+| --- | --- |
+| Détection | Changement d'amure entre deux phases stables d'au moins 5 s, au-dessus de 2 m/s, avec 45 s de transition au plus |
+| Durée | Du dernier point à moins de 10° du cap d'entrée au premier à moins de 10° du cap de sortie |
+| Vitesse avant et après | Moyenne sur 5 s |
+| Relance | Temps depuis le début pour retrouver 95 % de la vitesse avant pendant 2 s, en 60 s au plus |
+| Distance perdue | VMG des 10 s précédentes appliquée à la durée mesurée, moins la progression réelle. Négative : gain |
+| Classement | Par type, selon la distance perdue, sans les mesures incertaines |
+
+Les points forts et axes d'amélioration viennent de règles à seuils (`src/lib/insights.js`). Ils indiquent des moments à revoir.
 
 ## Règles de calcul
 
@@ -37,17 +75,26 @@ Ouvrir l'adresse affichée (par défaut http://localhost:5173).
 | En mouvement | Au moins 1 m/s |
 | Interruption | Nouveau segment GPX, plus de 60 s sans point ou saut durable de position : aucune distance comptée |
 | Point aberrant | Saut isolé impliquant plus de 31 m/s |
-| VMG vent | Projection du déplacement net sur l'axe du vent. Au portant, le résumé la compte positive sous le vent |
+| Vent variable | Interpolation par l'angle le plus court, valeur la plus proche conservée hors des relevés |
+| Courant | Vitesse surface = vitesse fond moins le courant. Composantes interpolées entre les relevés |
+| VMG vent | Projection du déplacement net sur l'axe du vent, sur la surface si un courant est saisi. Au portant, le résumé la compte positive sous le vent |
 | Allures | Près : moins de 70° du vent. Portant : plus de 110°. Travers : entre les deux |
-| Passage de bouée | Point le plus proche, dans le rayon de validation, en suivant l'ordre du parcours |
-| VMG bouée d'un bord | Rapprochement de la bouée divisé par la durée du bord |
+| Côté libre | Point le plus proche, dans le rayon de validation |
+| Côté imposé | Règle du fil tendu : bilan net d'un franchissement, dans le bon sens, d'une demi-droite partant de la bouée vers l'extérieur du virage, à 250 m maximum. Le contournement est annulé s'il est défait avant la mi-distance vers l'étape suivante |
+| Lignes | Franchissement entre les deux extrémités. Sens déduit de la première bouée (départ) et de la dernière (arrivée) |
+| VMG bouée d'un bord | Rapprochement de la bouée, sur le fond, divisé par la durée du bord |
 | Allongement | Distance parcourue divisée par le rapprochement de la bouée |
 
 ## Limites
 
-- Le vent est supposé constant pendant toute la régate.
-- Les calculs utilisent le déplacement sur le fond : le courant n'est pas corrigé.
-- La validation d'une bouée repose sur la distance : le côté de contournement et les lignes de départ ou d'arrivée ne sont pas vérifiés.
+- Le courant est saisi à la main. Le vent et le courant sont identiques sur tout le plan d'eau à un instant donné.
+- La météo provient de modèles et non de mesures sur place : une erreur de direction du vent fausse VMG, allures et manœuvres.
+- La direction du vent est utilisée telle que saisie, y compris avec un courant. La route surface inclut la dérive.
+- Le contrôle porte sur la position du GPS, pas sur la planche ou l'aile. Il ne détecte ni les contacts avec une bouée ni les pénalités.
+- Près d'une bouée ou d'une ligne, l'erreur du GPS ou du placement manuel peut inverser le résultat.
+- Le départ anticipé n'est signalé que si la trace montre un franchissement de la ligne avant le signal.
+- Les portes à deux bouées ne sont pas gérées. Un franchissement pendant une interruption GPS n'est pas détecté.
+- Les résultats aident à l'analyse et ne remplacent pas un jugement officiel.
 - Les données restent dans ce navigateur (IndexedDB). Effacer les données du site les supprime : conservez vos fichiers GPX.
 - Le fond de carte OpenStreetMap nécessite une connexion et reste soumis à sa [politique d'usage des tuiles](https://operations.osmfoundation.org/policies/tiles/).
 
