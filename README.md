@@ -98,6 +98,20 @@ Les points forts et axes d'amélioration viennent de règles à seuils (`src/lib
 - Les données restent dans ce navigateur (IndexedDB). Effacer les données du site les supprime : conservez vos fichiers GPX.
 - Le fond de carte OpenStreetMap nécessite une connexion et reste soumis à sa [politique d'usage des tuiles](https://operations.osmfoundation.org/policies/tiles/).
 
+## Vue d'analyse en cinq sections
+
+| Section | Contenu |
+| --- | --- |
+| Vue d'ensemble | Carte, replay et vitesse avec les statistiques essentielles, les conditions, le bilan en bref. Panneaux repliables : parcours et vent, météo, qualité de la trace, notes |
+| Performance | Meilleures vitesses (2 s à 10 min) et meilleurs temps sur 100 m à 1 mille, VMG point par point, angle au vent, optimisation VMG, polaires (par force de vent si la météo est chargée), bâbord/tribord, bords et runs, régularité |
+| Tactique | Bilan (points forts, erreurs, axes, limites), départ (délai, vitesse, départ anticipé probable avec marge GPS, extrémité favorisée), bords (temps réel et théorique, distance en trop, écart de route), contournements |
+| Manœuvres | Virements et empannages : vitesses d'entrée, minimale et de sortie, durée, perte, comparaison par amure, profil de vitesse à la demande |
+| Comparaison | Autres régates enregistrées : indicateurs côte à côte, évolution, tendance (dès 3 régates), régularité |
+
+Chaque conclusion porte un niveau de confiance : **Mesuré** (lu dans la trace), **Probable** (dépend du vent, de la ligne ou des bouées saisis) ou **Estimation** (modèle indicatif). La trajectoire théorique est calculée avec la polaire du pilote lui-même (90e centile de la régate) : c'est une borne basse sans pertes de manœuvre, pas un optimum absolu. Sans vent, sans parcours ou avec trop peu de données, l'analyse concernée est indisponible et le dit ; rien n'est inventé.
+
+Code : `src/lib/performance.js`, `src/lib/tactics.js`, `src/lib/progress.js` ; interface : `src/components/analysis/`, `src/components/charts/`, `src/styles/analysis.css`.
+
 ## Sauvegarde, export et restauration
 
 Tout reste dans le navigateur (IndexedDB), sans serveur. Chaque modification est enregistrée automatiquement : trace, bouées, parcours, vent, courant, météo, réglages, notes.
@@ -118,7 +132,7 @@ Le CSV et le GPX ne contiennent que les données présentes dans la trace : l'al
 ```
 src/lib/          GPX, calculs GPS, parcours, stockage, exports (exporters.js), restauration (backup.js)
 src/hooks/        Navigation, replay, sauvegarde
-src/components/   Carte, replay, graphe, panneaux
+src/components/   Carte, replay, graphe, panneaux ; analysis/ (sections), charts/ (graphiques SVG)
 src/pages/        Tableau de bord, analyse
 tests/            Tests sur des traces synthétiques
 ```

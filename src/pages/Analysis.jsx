@@ -1,18 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import RaceMap from '../components/RaceMap.jsx'
-import ReplayControls from '../components/ReplayControls.jsx'
-import SpeedChart from '../components/SpeedChart.jsx'
-import LivePanel from '../components/LivePanel.jsx'
-import StatsPanel from '../components/StatsPanel.jsx'
-import CoursePanel from '../components/CoursePanel.jsx'
-import SummaryPanel from '../components/SummaryPanel.jsx'
-import WeatherPanel from '../components/WeatherPanel.jsx'
-import ManeuversPanel from '../components/ManeuversPanel.jsx'
-import SectorsPanel from '../components/SectorsPanel.jsx'
-import QualityPanel from '../components/QualityPanel.jsx'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import ReplaySection from '../components/analysis/ReplaySection.jsx'
+import PerformanceSection from '../components/analysis/PerformanceSection.jsx'
+import TacticsSection from '../components/analysis/TacticsSection.jsx'
+import ManeuversSection from '../components/analysis/ManeuversSection.jsx'
+import ComparisonSection from '../components/analysis/ComparisonSection.jsx'
 import ReportButton from '../components/ReportButton.jsx'
 import ExportButtons from '../components/ExportButtons.jsx'
-import NotesField from '../components/NotesField.jsx'
 import Icon from '../components/ui/Icon.jsx'
 import { useRace } from '../hooks/useRace.js'
 import { useReplay } from '../hooks/useReplay.js'
@@ -20,18 +13,17 @@ import { buildTrack, positionAt } from '../lib/track.js'
 import { currentAt, windAt } from '../lib/conditions.js'
 import { nextMark } from '../lib/course.js'
 import { analyzeRace } from '../lib/raceAnalysis.js'
-import { windOrigin } from '../lib/weather.js'
+import { analyzePerformance } from '../lib/performance.js'
+import { analyzeTactics } from '../lib/tactics.js'
 import { formatClock, formatDate } from '../lib/format.js'
 
-// [clé, libellé complet, libellé court affiché, icône]
-const TABS = [
-  ['stats', 'Statistiques', 'Statistiques', 'chart'],
-  ['course', 'Parcours et vent', 'Parcours', 'route'],
-  ['summary', 'Résumé', 'Résumé', 'gauge'],
-  ['weather', 'Météo', 'Météo', 'wind'],
-  ['maneuvers', 'Manœuvres', 'Manœuvres', 'repeat'],
-  ['sectors', 'Secteurs', 'Secteurs', 'flag'],
-  ['quality', 'Qualité', 'Qualité', 'shield'],
+// [clé, libellé, icône]
+const SECTIONS = [
+  ['overview', "Vue d'ensemble", 'gauge'],
+  ['performance', 'Performance', 'chart'],
+  ['tactics', 'Tactique', 'flag'],
+  ['maneuvers', 'Manœuvres', 'repeat'],
+  ['comparison', 'Comparaison', 'swap'],
 ]
 
 export default function Analysis({ id }) {
@@ -56,10 +48,9 @@ function Workspace({ race, error, update }) {
   const start = samples[0].t
   const end = samples[samples.length - 1].t
   const replay = useReplay(start, end)
-  const [tab, setTab] = useState('stats')
+  const [section, setSection] = useState('overview')
   const [placing, setPlacing] = useState(null)
   const [lineStart, setLineStart] = useState(null)
-  const panel = useRef(null)
 
   const position = useMemo(() => positionAt(samples, replay.time), [samples, replay.time])
   const { marks, course, radius, startTime, startLine, finishLine, current } = race
@@ -71,6 +62,18 @@ function Workspace({ race, error, update }) {
       wind, windShifts, weather, windSource, gpsUncertainty,
     ],
   )
+  // Analyses avancées : recalculées seulement quand les données de course changent,
+  // pas à chaque frappe dans les notes ni à chaque image du replay.
+  const performance = useMemo(
+    () => analyzePerformance(result, race),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [result, windSource, weather],
+  )
+  const tactics = useMemo(
+    () => analyzeTactics(result, race, performance),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [result, performance, marks, course, startLine, gpsUncertainty],
+  )
   const { analysis, conditions } = result
   const target = nextMark(analysis, replay.time)
   const windNow = windAt(conditions, replay.time)
@@ -81,22 +84,40 @@ function Workspace({ race, error, update }) {
     setPlacing(kind)
   }
 
-  const { toggle } = replay
+  const { toggle, pause } = replay
   useEffect(() => {
+    if (section !== 'overview') return undefined
     const onKey = (event) => {
-      if (event.code !== 'Space' || event.target.closest('input, select, button, a, textarea')) return
+      if (event.code !== 'Space' || event.target.closest('input, select, button, a, textarea, summary')) return
       event.preventDefault()
       toggle()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [toggle])
+  }, [toggle, section])
 
-  const selectTab = (key) => {
-    setTab(key)
-    if (key !== 'course') startPlacing(null)
-    panel.current?.scrollTo({ top: 0 })
-  }
+  const go = useCallback(
+    (key) => {
+      setSection(key)
+      if (key !== 'overview') {
+        pause()
+        setPlacing(null)
+        setLineStart(null)
+      }
+      window.scrollTo(0, 0)
+    },
+    [pause],
+  )
+
+  // Depuis n'importe quelle analyse : ouvrir le replay à l'instant voulu
+  const { seek } = replay
+  const show = useCallback(
+    (t) => {
+      seek(t)
+      go('overview')
+    },
+    [seek, go],
+  )
 
   const place = ({ lat, lon }) => {
     if (placing === 'mark') {
@@ -114,12 +135,12 @@ function Workspace({ race, error, update }) {
     }
   }
 
-  const moveLine = (key, end, point) =>
-    update((saved) => ({ [key]: { ...saved[key], [end]: point } }))
+  const moveLine = (key, edge, point) =>
+    update((saved) => ({ [key]: { ...saved[key], [edge]: point } }))
 
   const moveMark = (markId, point) =>
-    update((current) => ({
-      marks: current.marks.map((mark) => (mark.id === markId ? { ...mark, ...point } : mark)),
+    update((saved) => ({
+      marks: saved.marks.map((mark) => (mark.id === markId ? { ...mark, ...point } : mark)),
     }))
 
   return (
@@ -151,102 +172,64 @@ function Workspace({ race, error, update }) {
           {error}
         </p>
       )}
-      <div className="workspace">
-        <div className="stage">
-          <RaceMap
+
+      <nav className="section-nav" role="tablist" aria-label="Sections de l'analyse">
+        {SECTIONS.map(([key, label, icon]) => (
+          <button
+            key={key}
+            role="tab"
+            aria-selected={section === key}
+            onClick={(event) => {
+              go(key)
+              event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center' })
+            }}
+          >
+            <Icon name={icon} size={17} />
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      <div role="tabpanel" key={section} className="section-body">
+        {section === 'overview' && (
+          <ReplaySection
+            race={race}
+            result={result}
             samples={samples}
             position={position}
-            race={race}
-            nextMarkId={target?.id}
+            replay={replay}
+            start={start}
+            end={end}
+            target={target}
+            windNow={windNow}
+            currentNow={currentNow}
             placing={placing}
-            pending={lineStart}
-            wind={windNow}
-            current={currentNow}
+            lineStart={lineStart}
+            startPlacing={startPlacing}
             onPlace={place}
             onMoveMark={moveMark}
             onMoveLine={moveLine}
-          >
-            <ReplayControls replay={replay} start={start} end={end} />
-          </RaceMap>
-          <LivePanel position={position} wind={windNow} current={currentNow} mark={target} />
-          <SpeedChart samples={samples} time={replay.time} onSeek={replay.seek} />
-        </div>
-        <aside className="panel card" ref={panel}>
-          <div className="tabs" role="tablist" aria-label="Sections de l'analyse">
-            {TABS.map(([key, label, short, icon]) => (
-              <button
-                key={key}
-                role="tab"
-                aria-selected={tab === key}
-                aria-label={label}
-                title={label}
-                onClick={(event) => {
-                  selectTab(key)
-                  event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-                }}
-              >
-                <Icon name={icon} size={17} />
-                {short}
-              </button>
-            ))}
-          </div>
-          <div className="panel-body" role="tabpanel" key={tab}>
-            {tab === 'stats' && (
-              <>
-                <StatsPanel stats={result.total} ignored={race.ignored} />
-                <NotesField notes={race.notes} update={update} />
-              </>
-            )}
-            {tab === 'course' && (
-              <CoursePanel
-                race={race}
-                update={update}
-                placing={placing}
-                startPlacing={startPlacing}
-                time={replay.time}
-                windNow={windNow}
-                trackStart={start}
-              />
-            )}
-            {tab === 'summary' && (
-              <SummaryPanel
-                analysis={analysis}
-                stats={result.stats}
-                water={result.water}
-                sails={result.sails}
-                conditions={conditions}
-                origin={windOrigin(race)}
-                warnings={result.warnings}
-                onSeek={replay.seek}
-                onShowQuality={() => selectTab('quality')}
-              />
-            )}
-            {tab === 'weather' && (
-              <WeatherPanel
-                race={race}
-                update={update}
-                samples={samples}
-                analysis={analysis}
-                time={replay.time}
-              />
-            )}
-            {tab === 'maneuvers' && (
-              <ManeuversPanel maneuvers={result.maneuvers} start={analysis.start} onSeek={replay.seek} />
-            )}
-            {tab === 'sectors' && (
-              <SectorsPanel raceId={race.id} sectors={result.sectors} onSeek={replay.seek} />
-            )}
-            {tab === 'quality' && (
-              <QualityPanel
-                quality={result.quality}
-                warnings={result.warnings}
-                uncertainty={gpsUncertainty}
-                update={update}
-                onSeek={replay.seek}
-              />
-            )}
-          </div>
-        </aside>
+            update={update}
+            performance={performance}
+            tactics={tactics}
+            onGo={go}
+          />
+        )}
+        {section === 'performance' && (
+          <PerformanceSection
+            race={race}
+            result={result}
+            performance={performance}
+            start={analysis.start}
+            end={analysis.end}
+            onShow={show}
+            onSeek={show}
+            onShowQuality={() => go('overview')}
+          />
+        )}
+        {section === 'tactics' && <TacticsSection race={race} result={result} tactics={tactics} onShow={show} />}
+        {section === 'maneuvers' && <ManeuversSection result={result} onShow={show} />}
+        {section === 'comparison' && <ComparisonSection race={race} result={result} />}
       </div>
     </div>
   )

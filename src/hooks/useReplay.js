@@ -23,10 +23,12 @@ export function useReplay(start, end) {
 
   const seek = useCallback((value) => setTime(Math.min(end, Math.max(start, value))), [start, end])
 
+  const pause = useCallback(() => setPlaying(false), [])
+
   const toggle = useCallback(() => {
     if (!playing && time >= end) setTime(start)
     setPlaying(!playing)
   }, [playing, time, start, end])
 
-  return { time, playing, rate, setRate, seek, toggle }
+  return { time, playing, rate, setRate, seek, toggle, pause }
 }

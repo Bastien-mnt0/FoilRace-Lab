@@ -1,5 +1,6 @@
 import Stat from './Stat.jsx'
 import RankingTable from './RankingTable.jsx'
+import ManeuverProfile from './charts/ManeuverProfile.jsx'
 import { rankManeuvers, RULES, summarizeManeuvers } from '../lib/maneuvers.js'
 import {
   formatDuration,
@@ -10,7 +11,7 @@ import {
 } from '../lib/format.js'
 import { MANEUVER_NAMES, recoveryText } from '../lib/labels.js'
 
-export default function ManeuversPanel({ maneuvers, start, onSeek }) {
+export default function ManeuversPanel({ maneuvers, start, onSeek, series }) {
   if (!maneuvers) {
     return (
       <p className="muted">
@@ -68,6 +69,7 @@ export default function ManeuversPanel({ maneuvers, start, onSeek }) {
               <Stat label="Vitesse minimale" value={formatSpeed(item.minSpeed)} />
               <Stat label="Vitesse retrouvée" value={recoveryText(item.recovery)} />
             </div>
+            {series && <ManeuverProfile series={series} maneuver={item} />}
             <button className="wide" onClick={() => onSeek(item.start)}>
               Voir au replay
             </button>

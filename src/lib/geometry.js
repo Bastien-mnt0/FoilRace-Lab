@@ -4,7 +4,7 @@ import { indexAt, positionAt } from './track.js'
 export const MAX_ROUNDING_DISTANCE = 250
 const METERS_PER_DEGREE = (6371008.8 * Math.PI) / 180
 
-const projector = (origin) => {
+export const projector = (origin) => {
   const scale = Math.cos((origin.lat * Math.PI) / 180)
   return (point) => ({
     x: signedAngle(origin.lon, point.lon) * scale * METERS_PER_DEGREE,
