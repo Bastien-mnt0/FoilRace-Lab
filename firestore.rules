@@ -1,0 +1,94 @@
+rules_version = '2';
+
+// FoilRace Lab : chaque compte n'accède qu'à son propre espace users/{uid}.
+// L'identité repose uniquement sur request.auth.uid (vérifié par Firebase), jamais sur une adresse e-mail.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // Profil
+    match /users/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['schema', 'displayName', 'email', 'photoURL', 'createdAt', 'lastLoginAt'])
+        && request.resource.data.schema is int;
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'lastLoginAt']);
+
+      // Régates : métadonnées légères
+      match /races/{raceId} {
+        allow read, delete: if isOwner(uid);
+
+        function sameId() {
+          return request.resource.data.id == raceId && request.resource.data.rev is int && request.resource.data.deleted is bool;
+        }
+        function validLive() {
+          let d = request.resource.data;
+          return d.deleted == false
+            && d.name is string && d.name.size() > 0 && d.name.size() <= 200
+            && d.date is number
+            && d.pointCount is int && d.pointCount >= 2
+            && d.trackHash is string && d.trackHash.size() == 64
+            && d.gpxSha256 is string && d.gpxSha256.size() == 64
+            && d.previewFlat is list && d.previewFlat.size() <= 1500;
+        }
+        function validTombstone() {
+          return request.resource.data.deleted == true;
+        }
+
+        // La révision doit avancer d'un cran exactement (contrôle de concurrence).
+        allow create: if isOwner(uid) && sameId() && request.resource.data.rev == 1
+          && (validLive() || validTombstone());
+        allow update: if isOwner(uid) && (
+          // mise à jour complète
+          (sameId() && request.resource.data.rev == resource.data.rev + 1 && (validLive() || validTombstone()))
+          // dépôt d'une analyse : seuls ces champs changent, la révision reste identique
+          || (request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['analysisKey', 'analysisVersion', 'summary', 'analysisUpdatedAt']))
+        );
+
+        // Fichiers (GPX d'origine, trace, analyse) : compressés, découpés en morceaux
+        match /files/{fileId} {
+          allow read, delete: if isOwner(uid);
+          allow create, update: if isOwner(uid) && (
+            // morceau de données
+            (fileId.matches('^(original\\.gpx|track\\.json|analysis\\.json)~[0-9]{1,3}$')
+              && request.resource.data.keys().hasOnly(['b'])
+              && request.resource.data.b is bytes
+              && request.resource.data.b.size() <= 900000)
+            // document descriptif
+            || (fileId in ['original.gpx', 'track.json', 'analysis.json']
+              && request.resource.data.keys().hasOnly(['name', 'size', 'stored', 'chunks', 'sha256', 'enc', 'updatedAt'])
+              && request.resource.data.chunks is int && request.resource.data.chunks <= 60
+              && request.resource.data.size is int && request.resource.data.size <= 31457280)
+          );
+        }
+
+        // Corps (paramètres, parcours, météo, notes)
+        match /parts/{part} {
+          allow read, delete: if isOwner(uid);
+          allow create, update: if isOwner(uid) && part == 'body'
+            && request.resource.data.json is string
+            && request.resource.data.json.size() < 900000;
+        }
+      }
+
+      // Préférences et records
+      match /private/{name} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && name in ['settings', 'records'];
+      }
+    }
+
+    // Tout le reste est fermé.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

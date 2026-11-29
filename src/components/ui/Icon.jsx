@@ -82,6 +82,30 @@ const ICONS = {
       <path d="M14 3v5h5M9 13h6M9 16.5h4" />
     </>
   ),
+  library: (
+    <>
+      <rect x="4" y="4.5" width="16" height="4.5" rx="1.5" />
+      <rect x="4" y="10.5" width="16" height="4.5" rx="1.5" />
+      <rect x="4" y="16.5" width="16" height="3.5" rx="1.5" />
+    </>
+  ),
+  user: (
+    <>
+      <circle cx="12" cy="8.5" r="3.6" />
+      <path d="M4.8 20c.7-3.6 3.5-5.6 7.2-5.6s6.5 2 7.2 5.6" />
+    </>
+  ),
+  cloud: <path d="M7 18.5h10.2a4 4 0 0 0 .7-7.94A5.5 5.5 0 0 0 7.3 9.4 4.6 4.6 0 0 0 7 18.5Z" />,
+  'cloud-off': <path d="M4 4l16 16M9.2 5.8a5.5 5.5 0 0 1 8.7 4.76A4 4 0 0 1 19 17.6M7 18.5a4.6 4.6 0 0 1-.9-9" />,
+  logout: <path d="M10 4.5H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3M15 8l4 4-4 4M19 12H9.5" />,
+  search: (
+    <>
+      <circle cx="11" cy="11" r="6.2" />
+      <path d="m16 16 4 4" />
+    </>
+  ),
+  refresh: <path d="M19 6v4.5h-4.5M5 18v-4.5h4.5M18.4 10.5A6.8 6.8 0 0 0 6 8.2M5.6 13.5A6.8 6.8 0 0 0 18 15.8" />,
+  alert: <path d="M12 4 3.5 19h17L12 4ZM12 10v4M12 16.6v.1" />,
 }
 
 export default function Icon({ name, size = 20, className = '', ...rest }) {

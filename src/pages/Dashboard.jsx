@@ -5,10 +5,15 @@ import TracePreview from '../components/TracePreview.jsx'
 import DemoRace from '../components/DemoRace.jsx'
 import Icon from '../components/ui/Icon.jsx'
 import RaceActions from '../components/RaceActions.jsx'
+import CloudBanner from '../components/cloud/CloudBanner.jsx'
+import { useAuth } from '../hooks/useCloud.js'
+import { isVisible } from '../lib/cloud/library.js'
+import { local } from '../lib/cloud/local.js'
+import { cloudConfigured } from '../lib/cloud/config.js'
 import { exportRace } from '../lib/files.js'
 import { notify } from '../lib/notify.js'
-import { duplicateRace, importFile } from '../lib/race.js'
-import { deleteRace, getRace, listRaces, saveRace } from '../lib/storage.js'
+import { duplicateRace, readGpxFile } from '../lib/race.js'
+import { deleteRace, getRace, listRaces, saveRace, subscribeChanges } from '../lib/storage.js'
 import { loadDemo } from '../lib/demo.js'
 import { askConfirm, askText } from '../lib/dialog.js'
 import {
@@ -25,9 +30,16 @@ export default function Dashboard() {
   const [busy, setBusy] = useState(false)
   const [demo, setDemo] = useState(null)
 
+  const { user } = useAuth()
+  const uid = user?.uid ?? null
+
+  // Les régates d'un autre compte, restées en cache sur cet appareil, ne sont pas affichées.
   const refresh = () =>
-    listRaces()
-      .then(setRaces)
+    Promise.all([listRaces(), local.listMeta()])
+      .then(([all, metas]) => {
+        const byId = new Map(metas.map((meta) => [meta.id, meta]))
+        setRaces(all.filter((race) => isVisible(byId.get(race.id), uid)))
+      })
       .catch(() => {
         setRaces([])
         setErrors(['Le stockage local du navigateur est indisponible.'])
@@ -35,8 +47,26 @@ export default function Dashboard() {
 
   useEffect(() => {
     refresh()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid])
+
+  useEffect(() => {
     loadDemo().then(setDemo)
   }, [])
+
+  // Régates arrivées d'un autre appareil (synchronisation) ou d'un autre onglet
+  useEffect(() => {
+    let timer = 0
+    const stop = subscribeChanges(() => {
+      clearTimeout(timer)
+      timer = setTimeout(refresh, 250)
+    })
+    return () => {
+      stop()
+      clearTimeout(timer)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid])
 
   // Ouvre l'exemple réel dans l'analyse complète. Une copie déjà enregistrée n'est jamais écrasée.
   const openDemo = async () => {
@@ -81,9 +111,16 @@ export default function Dashboard() {
     for (const file of files) {
       try {
         const isBackup = /\.json$/i.test(file.name)
-        const race = isBackup ? await restoreBackup(file) : await importFile(file)
-        if (!isBackup) await saveRace(race)
-        else restored += 1
+        let race
+        if (isBackup) {
+          race = await restoreBackup(file)
+          restored += 1
+        } else {
+          const read = await readGpxFile(file)
+          race = read.race
+          await local.putSource(race.id, read.text) // fichier GPX d'origine, conservé tel quel
+          await saveRace(race)
+        }
         imported.push(race.id)
       } catch (error) {
         failures.push(`${file.name} : ${error?.message || 'import impossible.'}`)
@@ -172,10 +209,14 @@ export default function Dashboard() {
               historique.
             </p>
             <ImportZone onFiles={handleFiles} busy={busy} />
-            <p className="muted privacy">
-              Vos traces restent enregistrées dans ce navigateur. Rien n’est envoyé sur un serveur.
-              Une sauvegarde JSON FoilRace Lab peut aussi être restaurée ici.
-            </p>
+            {cloudConfigured ? (
+              <CloudBanner />
+            ) : (
+              <p className="muted privacy">
+                Vos traces restent enregistrées dans ce navigateur. Rien n’est envoyé sur un serveur.
+                Une sauvegarde JSON FoilRace Lab peut aussi être restaurée ici.
+              </p>
+            )}
             {alerts}
           </div>
           {demo && <DemoRace demo={demo} onOpen={openDemo} busy={busy} />}
@@ -195,6 +236,7 @@ export default function Dashboard() {
       </header>
 
       {alerts}
+      {cloudConfigured && <CloudBanner compact />}
       {races === null && <p className="muted">Chargement…</p>}
 
       {races?.length > 0 && (
@@ -281,8 +323,9 @@ export default function Dashboard() {
           )}
 
           <p className="muted privacy" style={{ marginTop: 28 }}>
-            Vos traces restent enregistrées dans ce navigateur. Effacer les données du site les supprime :
-            exportez vos sauvegardes JSON.
+            {user
+              ? 'Vos régates sont enregistrées sur cet appareil et sauvegardées dans votre compte.'
+              : 'Vos traces restent enregistrées dans ce navigateur. Effacer les données du site les supprime : exportez vos sauvegardes JSON.'}
           </p>
         </>
       )}

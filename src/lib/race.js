@@ -53,10 +53,16 @@ export const upgradeRace = (race) => ({
   ),
 })
 
-export async function importFile(file) {
+// Renvoie aussi le texte du GPX : il est conservé tel quel (fichier d'origine) pour une analyse ultérieure.
+export async function readGpxFile(file) {
   if (!/\.gpx$/i.test(file.name)) throw new Error('Seuls les fichiers .gpx sont acceptés.')
   if (file.size > MAX_FILE_SIZE) throw new Error('Fichier trop volumineux (25 Mo maximum).')
-  return createRace(await file.text(), file.name)
+  const text = await file.text()
+  return { race: createRace(text, file.name), text }
+}
+
+export async function importFile(file) {
+  return (await readGpxFile(file)).race
 }
 
 // Copie indépendante d'une régate : nouvel identifiant, même contenu. Les données ne sont pas modifiées.

@@ -12,9 +12,8 @@ import { useReplay } from '../hooks/useReplay.js'
 import { buildTrack, positionAt } from '../lib/track.js'
 import { currentAt, windAt } from '../lib/conditions.js'
 import { nextMark } from '../lib/course.js'
-import { analyzeRace } from '../lib/raceAnalysis.js'
-import { analyzePerformance } from '../lib/performance.js'
-import { analyzeTactics } from '../lib/tactics.js'
+import { useAnalysisBundle } from '../hooks/useAnalysisBundle.js'
+import { local } from '../lib/cloud/local.js'
 import { formatClock, formatDate } from '../lib/format.js'
 
 // [clé, libellé, icône]
@@ -28,8 +27,18 @@ const SECTIONS = [
 
 export default function Analysis({ id }) {
   const { race, error, update } = useRace(id)
+  // Analyse déjà calculée (cache local, ou rapatriée du cloud) : lue avant l'affichage pour éviter tout recalcul
+  const [cached, setCached] = useState(undefined)
+  useEffect(() => {
+    let active = true
+    setCached(undefined)
+    local.getAnalysis(id).then((found) => active && setCached(found ?? null), () => active && setCached(null))
+    return () => {
+      active = false
+    }
+  }, [id])
 
-  if (race === undefined) return <p className={error ? 'alert' : 'muted'}>{error || 'Chargement…'}</p>
+  if (race === undefined || (race && cached === undefined)) return <p className={error ? 'alert' : 'muted'}>{error || 'Chargement…'}</p>
   if (race === null) {
     return (
       <div className="empty">
@@ -40,10 +49,10 @@ export default function Analysis({ id }) {
       </div>
     )
   }
-  return <Workspace race={race} error={error} update={update} />
+  return <Workspace race={race} error={error} update={update} cached={cached} />
 }
 
-function Workspace({ race, error, update }) {
+function Workspace({ race, error, update, cached }) {
   const samples = useMemo(() => buildTrack(race.points), [race.points])
   const start = samples[0].t
   const end = samples[samples.length - 1].t
@@ -53,27 +62,10 @@ function Workspace({ race, error, update }) {
   const [lineStart, setLineStart] = useState(null)
 
   const position = useMemo(() => positionAt(samples, replay.time), [samples, replay.time])
-  const { marks, course, radius, startTime, startLine, finishLine, current } = race
-  const { wind, windShifts, weather, windSource, gpsUncertainty } = race
-  const result = useMemo(
-    () => analyzeRace(race, samples),
-    [
-      samples, marks, course, radius, startTime, startLine, finishLine, current,
-      wind, windShifts, weather, windSource, gpsUncertainty,
-    ],
-  )
-  // Analyses avancées : recalculées seulement quand les données de course changent,
-  // pas à chaque frappe dans les notes ni à chaque image du replay.
-  const performance = useMemo(
-    () => analyzePerformance(result, race),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [result, windSource, weather],
-  )
-  const tactics = useMemo(
-    () => analyzeTactics(result, race, performance),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [result, performance, marks, course, startLine, gpsUncertainty],
-  )
+  const { current } = race
+  // Analyses (parcours, performance, tactique) : réutilisées si déjà sauvegardées pour ces données exactes,
+  // recalculées seulement quand les données de course changent (pas à chaque frappe dans les notes).
+  const { result, performance, tactics } = useAnalysisBundle(race, samples, cached)
   const { analysis, conditions } = result
   const target = nextMark(analysis, replay.time)
   const windNow = windAt(conditions, replay.time)

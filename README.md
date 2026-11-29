@@ -1,6 +1,6 @@
 # FoilRace Lab
 
-Analyse tactique de régates de wingfoil à partir de traces GPX. Application React, Vite et Leaflet, sans backend.
+Analyse tactique de régates de wingfoil à partir de traces GPX. Application React, Vite et Leaflet. Fonctionne entièrement en local ; la connexion Google et la sauvegarde cloud (Firebase) sont optionnelles : voir [docs/cloud-setup.md](docs/cloud-setup.md).
 
 ## Lancer le projet
 
@@ -18,7 +18,7 @@ Ouvrir l'adresse affichée (par défaut http://localhost:5173).
 | `npm run dev` | Serveur de développement |
 | `npm run build` | Version de production dans `dist/` |
 | `npm run preview` | Aperçu de la version de production |
-| `npm test` | Tests des calculs (sans installation) |
+| `npm test` | Tests des calculs et de la synchronisation (sans installation) |
 
 ## Utilisation
 
