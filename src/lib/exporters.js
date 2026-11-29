@@ -1,5 +1,6 @@
 import { buildTrack } from './track.js'
 import { KNOTS_PER_MS } from './geo.js'
+import { stripInvalidXml } from './text.js'
 
 // Exports de régate : fonctions pures (texte en sortie), sans accès au navigateur.
 // Seules les données réellement présentes dans la régate sont écrites : rien n'est estimé ni inventé.
@@ -8,12 +9,15 @@ export const BACKUP_FORMAT = 'foilrace-lab'
 export const BACKUP_VERSION = 2
 export const APP_NAME = 'FoilRace Lab'
 
+// Les caractères de contrôle interdits par XML 1.0 sont retirés : sinon le GPX exporté serait illisible
+// (y compris par FoilRace Lab).
 const escapeXml = (value) =>
-  String(value)
+  stripInvalidXml(value)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;')
 
 const iso = (t) => new Date(t).toISOString()
 

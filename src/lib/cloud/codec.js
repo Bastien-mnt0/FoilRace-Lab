@@ -1,4 +1,5 @@
 import { deserialize, serialize } from './serialize.js'
+import { isTime } from '../text.js'
 
 // Format des données cloud (à incrémenter si la structure des documents change).
 export const SCHEMA_VERSION = 1
@@ -59,18 +60,31 @@ export function encodeTrack(points) {
   })
 }
 
+// Les données relues du cloud sont validées comme un import : un document altéré, tronqué ou écrit par une
+// version défectueuse ne doit pas planter l'application à chaque synchronisation.
+const MAX_CLOUD_POINTS = 2_000_000
+const finite = (value) => typeof value === 'number' && Number.isFinite(value)
+
 export function decodeTrack(text) {
   const track = JSON.parse(text)
-  if (track?.v !== 1 || !Array.isArray(track.lat) || track.lat.length < 2) {
-    throw new Error('Trace cloud illisible.')
-  }
-  return track.lat.map((lat, i) => ({
-    lat,
-    lon: track.lon[i],
-    t: track.t[i],
-    seg: track.seg[i],
-    ...(track.hdop[i] !== null && { hdop: track.hdop[i] }),
-  }))
+  const corrupted = () => new Error('Trace cloud illisible.')
+  if (track?.v !== 1 || !Array.isArray(track.lat) || track.lat.length < 2 || track.lat.length > MAX_CLOUD_POINTS) throw corrupted()
+  const count = track.lat.length
+  for (const column of ['lon', 't', 'seg', 'hdop']) if (!Array.isArray(track[column]) || track[column].length !== count) throw corrupted()
+  return track.lat.map((lat, i) => {
+    const lon = track.lon[i]
+    const t = track.t[i]
+    const seg = track.seg[i]
+    const hdop = track.hdop[i]
+    if (!finite(lat) || Math.abs(lat) > 90 || !finite(lon) || Math.abs(lon) > 180 || !isTime(t)) throw corrupted()
+    return {
+      lat,
+      lon,
+      t,
+      seg: Number.isInteger(seg) && seg >= 0 ? seg : 0,
+      ...(finite(hdop) && hdop >= 0 && { hdop }),
+    }
+  })
 }
 
 // Firestore refuse les tableaux imbriqués : l'aperçu [[lat, lon, part], …] est aplati.

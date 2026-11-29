@@ -6,6 +6,7 @@ import { splitParts } from '../lib/track.js'
 import { courseSteps } from '../lib/course.js'
 import { formatAngle, formatSpeed } from '../lib/format.js'
 import { isTouchDevice, watchMapSize } from '../lib/mapResize.js'
+import { escapeHtml } from '../lib/text.js'
 
 // Palette de la carte (écran sombre) : turquoise pour la trace, orange pour les bouées,
 // vert pour le départ, blanc pour l'arrivée.
@@ -28,7 +29,7 @@ const boatIcon = L.divIcon({
 const markIcon = (label, active, extra = '') =>
   L.divIcon({
     className: `mark-icon${active ? ' active' : ''}${extra}`,
-    html: `<span>${label}</span>`,
+    html: `<span>${escapeHtml(label)}</span>`,
     iconSize: [28, 28],
     iconAnchor: [14, 14],
   })

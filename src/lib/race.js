@@ -2,6 +2,7 @@ import { parseGpx } from './gpx.js'
 import { buildTrack } from './track.js'
 import { summarize } from './stats.js'
 import { DEFAULT_UNCERTAINTY } from './quality.js'
+import { cleanLabel } from './text.js'
 
 export const MAX_FILE_SIZE = 25 * 1024 * 1024
 export const DEFAULT_RADIUS = 30
@@ -21,10 +22,12 @@ export function createRace(text, fileName, Parser) {
   if (!stats.recorded) {
     throw new Error('Trace inexploitable : les points sont espacés de plus de 60 secondes.')
   }
+  const safeFileName = cleanLabel(fileName, 200)
   return upgradeRace({
     id: crypto.randomUUID(),
-    name: parsed.name || fileName.replace(/\.gpx$/i, ''),
-    fileName,
+    // Nom borné à 80 caractères : les règles Firestore refusent plus de 200, et un nom géant casserait l'interface.
+    name: cleanLabel(parsed.name) || cleanLabel(safeFileName.replace(/\.gpx$/i, '')) || 'Régate importée',
+    fileName: safeFileName,
     date: samples[0].t,
     points: parsed.points,
     ignored: parsed.ignored + parsed.points.length - samples.length,

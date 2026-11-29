@@ -5,6 +5,7 @@ import { summarize } from './stats.js'
 import { analyzeRace } from './raceAnalysis.js'
 import { SOURCES } from './weather.js'
 import { DEFAULT_UNCERTAINTY } from './quality.js'
+import { cleanLabel, cleanNotes, isTime } from './text.js'
 
 export const MAX_BACKUP_SIZE = 60 * 1024 * 1024
 const MAX_POINTS = 2_000_000
@@ -13,6 +14,8 @@ const fail = (message) => {
   throw new Error(message)
 }
 const isNumber = (value) => typeof value === 'number' && Number.isFinite(value)
+const isInstant = isTime
+const RESERVED_IDS = new Set(['__proto__', 'constructor', 'prototype'])
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 const isLat = (value) => isNumber(value) && Math.abs(value) <= 90
 const isLon = (value) => isNumber(value) && Math.abs(value) <= 180
@@ -44,7 +47,7 @@ function cleanPoints(points) {
   if (!Array.isArray(points) || points.length < 2) fail('La trace doit contenir au moins deux points.')
   if (points.length > MAX_POINTS) fail('Trace trop volumineuse.')
   return points.map((point, i) => {
-    if (!isObject(point) || !isLat(point.lat) || !isLon(point.lon) || !isNumber(point.t)) {
+    if (!isObject(point) || !isLat(point.lat) || !isLon(point.lon) || !isInstant(point.t)) {
       fail(`Point de trace invalide (n° ${i + 1}).`)
     }
     const seg = Number.isInteger(point.seg) && point.seg >= 0 ? point.seg : 0
@@ -66,7 +69,7 @@ function cleanMarks(marks) {
       fail(`Bouée invalide (n° ${i + 1}).`)
     }
     seen.add(mark.id)
-    return { id: mark.id, name: String(mark.name ?? `Bouée ${i + 1}`).slice(0, 80), lat: mark.lat, lon: mark.lon }
+    return { id: mark.id, name: cleanLabel(mark.name ?? `Bouée ${i + 1}`), lat: mark.lat, lon: mark.lon }
   })
 }
 
@@ -81,14 +84,23 @@ function cleanCourse(course, marks) {
   })
 }
 
-function cleanReadings(list, keys, label) {
+// Seuls les champs connus sont conservés : un fichier ne peut pas faire entrer de données arbitraires
+// (volumineuses ou inattendues) dans la base locale puis dans le cloud.
+const WEATHER_KEYS = ['direction', 'speed', 'gusts', 'temperature', 'precipitation']
+
+function cleanReadings(list, keys, label, optional = []) {
   if (list === undefined) return []
   if (!Array.isArray(list)) fail(`${label} invalides.`)
   return list.map((entry) => {
-    if (!isObject(entry) || !isNumber(entry.t) || keys.some((key) => !isNumber(entry[key]))) {
+    if (!isObject(entry) || !isInstant(entry.t) || keys.some((key) => !isNumber(entry[key]))) {
       fail(`${label} invalides.`)
     }
-    return { ...entry }
+    const clean = { t: entry.t }
+    for (const key of keys) clean[key] = entry[key]
+    for (const key of optional) {
+      if (entry[key] === null || isNumber(entry[key])) clean[key] = entry[key]
+    }
+    return clean
   })
 }
 
@@ -102,9 +114,12 @@ function cleanWeather(weather) {
   if (weather === null || weather === undefined) return null
   if (!isObject(weather) || !SOURCES[weather.source]) fail('Météo invalide.')
   return {
-    ...weather,
-    readings: cleanReadings(weather.readings, ['t'], 'Relevés météo'),
-    edits: cleanReadings(weather.edits, ['t'], 'Corrections météo'),
+    source: weather.source,
+    ...(isNumber(weather.fetchedAt) && { fetchedAt: weather.fetchedAt }),
+    ...(isCoordinate(weather.requested) && { requested: { lat: weather.requested.lat, lon: weather.requested.lon } }),
+    grid: isCoordinate(weather.grid) ? { lat: weather.grid.lat, lon: weather.grid.lon } : null,
+    readings: cleanReadings(weather.readings, [], 'Relevés météo', WEATHER_KEYS),
+    edits: cleanReadings(weather.edits, [], 'Corrections météo', WEATHER_KEYS),
   }
 }
 
@@ -132,17 +147,20 @@ export function parseBackup(text) {
   const marks = cleanMarks(record.marks ?? [])
   const wind = record.wind ?? null
   if (wind !== null && !isNumber(wind)) fail('Direction du vent invalide.')
-  if (record.startTime != null && !isNumber(record.startTime)) fail('Heure de départ invalide.')
+  if (record.startTime != null && !isInstant(record.startTime)) fail('Heure de départ invalide.')
   const windSource = record.windSource === 'weather' ? 'weather' : 'manual'
   const weather = cleanWeather(record.weather)
   if (windSource === 'weather' && !weather) fail('Vent météo sélectionné sans données météo.')
 
-  const fileName = typeof record.fileName === 'string' ? record.fileName.slice(0, 200) : ''
+  const fileName = typeof record.fileName === 'string' ? cleanLabel(record.fileName, 200) : ''
   const race = upgradeRace({
-    id: typeof record.id === 'string' && /^[\w-]+$/.test(record.id) ? record.id : crypto.randomUUID(),
-    name: (typeof record.name === 'string' && record.name.trim() ? record.name : fileName || 'Régate importée').slice(0, 80),
+    id:
+      typeof record.id === 'string' && record.id.length <= 100 && /^[\w-]+$/.test(record.id) && !RESERVED_IDS.has(record.id)
+        ? record.id
+        : crypto.randomUUID(),
+    name: cleanLabel(typeof record.name === 'string' ? record.name : '') || cleanLabel(fileName) || 'Régate importée',
     fileName,
-    date: isNumber(record.date) ? record.date : samples[0].t,
+    date: isInstant(record.date) ? record.date : samples[0].t,
     points,
     ignored: Number.isInteger(record.ignored) && record.ignored >= 0 ? record.ignored : 0,
     overview: { distance: stats.distance, duration: stats.duration, maxSpeed: stats.maxSpeed },
@@ -159,7 +177,7 @@ export function parseBackup(text) {
     gpsUncertainty: isNumber(record.gpsUncertainty) && record.gpsUncertainty > 0 ? record.gpsUncertainty : DEFAULT_UNCERTAINTY,
     radius: isNumber(record.radius) && record.radius > 0 ? record.radius : DEFAULT_RADIUS,
     startTime: record.startTime ?? null,
-    notes: typeof record.notes === 'string' ? record.notes.slice(0, 20000) : '',
+    notes: typeof record.notes === 'string' ? cleanNotes(record.notes) : '',
   })
 
   try {
