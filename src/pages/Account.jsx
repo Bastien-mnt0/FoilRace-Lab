@@ -7,9 +7,10 @@ import Icon from '../components/ui/Icon.jsx'
 import { useAuth, useSync } from '../hooks/useCloud.js'
 import { cloudConfigured } from '../lib/cloud/config.js'
 import { loadLibrary } from '../lib/cloud/library.js'
-import { deleteAccount, exportAccountData, refreshMigration, signOut, startMigration, syncNow } from '../lib/cloud/manager.js'
+import { deleteAccount, exportAccountData, refreshMigration, startMigration, syncNow } from '../lib/cloud/manager.js'
+import { logout } from '../lib/cloud/logout.js'
 import { computeRecords } from '../lib/cloud/summary.js'
-import { downloadBlob } from '../lib/files.js'
+import { downloadBlob, PRIVACY_NOTE } from '../lib/files.js'
 import { askText } from '../lib/dialog.js'
 import { notify } from '../lib/notify.js'
 import { formatDate, formatDistance, formatDuration, formatSpeed } from '../lib/format.js'
@@ -38,7 +39,7 @@ export default function Account() {
     try {
       const json = await exportAccountData()
       downloadBlob(json, `foilrace-lab-donnees-${new Date().toISOString().slice(0, 10)}.json`, 'application/json')
-      notify('Export de vos données téléchargé.')
+      notify(`Export de vos données téléchargé. Il contient aussi votre nom et votre e-mail. ${PRIVACY_NOTE}`, 'success', 9000)
     } catch {
       notify('L’export a échoué.', 'error')
     }
@@ -48,7 +49,7 @@ export default function Account() {
   const remove = async () => {
     const typed = await askText({
       title: 'Supprimer mon compte et mes données cloud',
-      label: 'Tapez SUPPRIMER pour confirmer. Régates, fichiers GPX, analyses, records et profil seront effacés du cloud, définitivement.',
+      label: 'Tapez SUPPRIMER pour confirmer. Régates, fichiers GPX, analyses, records et profil seront effacés du cloud, définitivement. Les copies présentes sur cet appareil passeront dans le mode « sans compte » (elles ne sont pas supprimées).',
       confirm: 'Supprimer définitivement',
       maxLength: 12,
     })
@@ -56,7 +57,7 @@ export default function Account() {
     setBusy('delete')
     try {
       await deleteAccount()
-      notify('Compte et données cloud supprimés. Les copies sur cet appareil sont conservées.', 'success', 8000)
+      notify('Compte et données cloud supprimés. Les copies de cet appareil sont conservées dans le mode sans compte.', 'success', 8000)
       window.location.hash = '#/'
     } catch (failure) {
       notify(failure?.code === 'auth/popup-closed-by-user' ? 'Suppression annulée.' : 'La suppression a échoué : reconnectez-vous puis réessayez.', 'error', 8000)
@@ -81,8 +82,9 @@ export default function Account() {
       <div className="account">
         <header className="page-head"><div><p className="eyebrow">Compte</p><h1>Se connecter</h1></div></header>
         {error && <p className="alert" role="alert">{error}</p>}
-        <p className="muted">Connectez-vous pour sauvegarder vos régates dans votre espace personnel et les retrouver sur tous vos appareils.</p>
+        <p className="muted">Vous utilisez l’application sans compte : vos régates sont enregistrées uniquement sur cet appareil et ne sont pas synchronisées. Connectez-vous pour sauvegarder vos régates dans votre espace personnel et les retrouver sur tous vos appareils.</p>
         <GoogleButton />
+        <p className="muted fineprint">En vous connectant, vos régates (traces GPS horodatées comprises), votre nom, votre e-mail et votre photo Google sont enregistrés dans votre espace personnel. <a href="/confidentialite.html">Politique de confidentialité</a></p>
       </div>
     )
   }
@@ -98,7 +100,7 @@ export default function Account() {
           <p className="muted">{user.email}</p>
           <p className="muted fineprint">Connecté avec Google · identifiant {user.uid.slice(0, 6)}…</p>
         </div>
-        <button type="button" onClick={() => signOut()}><Icon name="logout" size={18} /> Se déconnecter</button>
+        <button type="button" onClick={() => logout()} disabled={sync.leaving}><Icon name="logout" size={18} /> {sync.leaving ? 'Déconnexion…' : 'Se déconnecter'}</button>
       </section>
 
       <section className="card pad">
@@ -110,7 +112,7 @@ export default function Account() {
           <button type="button" onClick={() => syncNow()} disabled={sync.status === 'syncing' || sync.status === 'offline'}><Icon name="refresh" size={18} /> Synchroniser maintenant</button>
           {sync.migration.candidates > 0 && (
             <button type="button" className="primary" onClick={async () => { await refreshMigration(); startMigration() }} disabled={sync.migration.phase === 'running'}>
-              Transférer {sync.migration.candidates} régate(s) locale(s)
+              Copier {sync.migration.candidates} régate(s) du mode sans compte dans mon compte
             </button>
           )}
         </div>
@@ -146,7 +148,7 @@ export default function Account() {
 
       <section className="card pad danger-zone">
         <h2>Zone sensible</h2>
-        <p className="muted">Supprime votre compte et toutes vos données cloud. Les copies déjà enregistrées sur cet appareil restent disponibles hors compte.</p>
+        <p className="muted">Supprime votre compte et toutes vos données cloud. Les copies présentes sur cet appareil restent disponibles en mode sans compte.</p>
         <button type="button" className="danger-solid" onClick={remove} disabled={busy === 'delete'}>
           <Icon name="trash" size={18} /> {busy === 'delete' ? 'Suppression…' : 'Supprimer mon compte et mes données'}
         </button>

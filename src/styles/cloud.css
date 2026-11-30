@@ -416,3 +416,102 @@
     grid-column: 1 / -1;
   }
 }
+
+/* ---------- Page de connexion ---------- */
+.login {
+  display: grid;
+  min-height: calc(100dvh - 120px);
+  place-items: center;
+  padding: 32px 16px;
+}
+.login-card {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 460px);
+  justify-items: center;
+  text-align: center;
+}
+.login-card img {
+  border-radius: 14px;
+}
+.login-card h1 {
+  margin: 0;
+}
+.login-card h1 b {
+  color: var(--tint);
+}
+.login-card .lead {
+  margin: 0 0 6px;
+}
+.login-choice {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  justify-items: center;
+}
+.login-choice p {
+  margin: 0;
+  font-size: var(--fs-footnote);
+  line-height: 1.5;
+}
+.login-choice .google-button,
+.login-guest {
+  width: 100%;
+}
+.login-guest {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+}
+.login-or {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  color: var(--text-3);
+  font-size: var(--fs-footnote);
+}
+.login-or::before,
+.login-or::after {
+  content: '';
+  height: 1px;
+  background: var(--hairline);
+}
+
+/* ---------- Indicateur « données locales » ---------- */
+.local-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-pill);
+  color: var(--text-2);
+  font-size: var(--fs-footnote);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.local-badge .icon {
+  color: var(--tint);
+}
+.account-side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+@media (max-width: 720px) {
+  .local-badge span {
+    display: none;
+  }
+  .local-badge {
+    padding: 0 8px;
+  }
+}
+
+.boot {
+  min-height: 100dvh;
+}

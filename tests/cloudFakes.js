@@ -26,6 +26,7 @@ export function createMemoryLocal() {
     putSummary: async (entry) => void stores.summaries.set(entry.id, entry),
     kvGet: async (key) => stores.kv.get(key),
     kvSet: async (key, value) => void stores.kv.set(key, value),
+    kvDelete: async (key) => void stores.kv.delete(key),
   }
 }
 
@@ -46,6 +47,10 @@ export function createFakeCloud() {
   }
   cloud.remote = () => ({
     listMetas: async () => {
+      guard()
+      return [...docs.values()].map((doc) => structuredClone(doc))
+    },
+    listMetasFromServer: async () => {
       guard()
       return [...docs.values()].map((doc) => structuredClone(doc))
     },

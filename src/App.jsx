@@ -12,9 +12,13 @@ import Icon from './components/ui/Icon.jsx'
 import Toasts from './components/Toasts.jsx'
 import Dialogs from './components/Dialogs.jsx'
 import { useHashRoute } from './hooks/useHashRoute.js'
+import { useSession } from './hooks/useSession.js'
+import LoginPage from './components/cloud/LoginPage.jsx'
+import LocalBadge from './components/cloud/LocalBadge.jsx'
 
 export default function App() {
   const route = useHashRoute()
+  const { phase, uid } = useSession()
   const raceId = route.match(/^#\/race\/([\w-]+)$/)?.[1]
 
   useEffect(() => {
@@ -31,11 +35,41 @@ export default function App() {
   else if (library) page = <Library />
   else if (account) page = <Account />
 
+  const footer = (
+    <footer className="site-footer">
+      <nav aria-label="Informations légales et contact">
+        <ul>
+          <li><a href="/mentions-legales.html">Mentions légales</a></li>
+          <li><a href="/confidentialite.html">Confidentialité</a></li>
+          <li><a href="/cgu.html">Conditions d’utilisation</a></li>
+          <li><a href="mailto:foilrace.lab@gmail.com">Contact</a></li>
+        </ul>
+      </nav>
+      <p>FoilRace Lab : analyses indicatives, hors chronométrage et classement officiels.</p>
+    </footer>
+  )
+
+  // Page de connexion : rien de l'application (ni régates, ni navigation) n'est montré avant le choix du mode.
+  if (phase === 'booting') return <div className="boot" role="status" aria-label="Chargement" />
+  if (phase === 'gate') {
+    return (
+      <>
+        <LoginPage />
+        {footer}
+        <Toasts />
+        <Dialogs />
+      </>
+    )
+  }
+
   return (
     <>
+      <a className="skip-link" href="#contenu" onClick={(event) => { event.preventDefault(); document.getElementById('contenu')?.focus() }}>
+        Aller au contenu
+      </a>
       <header className="topbar">
         <a className="brand" href="#/" aria-label="FoilRace Lab, accueil">
-          <img src="/favicon.svg" alt="" width="30" height="30" />
+          <img src="/logo.png" alt="" width="30" height="30" />
           <span>
             FoilRace <b>Lab</b>
           </span>
@@ -54,13 +88,18 @@ export default function App() {
             <span>Comparer</span>
           </a>
         </nav>
-        {cloudConfigured && <AccountMenu />}
+        <div className="account-side">
+          {phase === 'guest' && <LocalBadge />}
+          {cloudConfigured && <AccountMenu />}
+        </div>
       </header>
-      <main>
-        <div className="page" key={raceId ?? route}>
+      <main id="contenu" tabIndex={-1}>
+        {/* L'espace (sans compte, ou compte donné) fait partie de la clé : aucune donnée d'un espace ne survit dans l'autre. */}
+        <div className="page" key={`${phase}:${uid ?? ''}:${raceId ?? route}`}>
           {page}
         </div>
       </main>
+      {footer}
       <Toasts />
       <Dialogs />
       {cloudConfigured && <MigrationDialog />}

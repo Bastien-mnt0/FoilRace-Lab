@@ -29,7 +29,7 @@
   --hairline-strong: rgba(140, 195, 230, 0.28);
   --text: #e8f2f8;
   --text-2: rgba(214, 233, 245, 0.68);
-  --text-3: rgba(214, 233, 245, 0.44);
+  --text-3: rgba(214, 233, 245, 0.6);
 
   /* Turquoise : seule couleur d'interaction */
   --tint: #38e0cf;
@@ -107,10 +107,10 @@
     --hairline-strong: rgba(8, 52, 82, 0.24);
     --text: #07202f;
     --text-2: rgba(7, 32, 47, 0.68);
-    --text-3: rgba(7, 32, 47, 0.46);
+    --text-3: rgba(7, 32, 47, 0.64);
 
-    --tint: #00808a;
-    --tint-hover: #006c75;
+    --tint: #006d76;
+    --tint-hover: #005a62;
     --tint-soft: rgba(0, 128, 138, 0.11);
     --on-tint: #ffffff;
 

@@ -95,7 +95,7 @@ Les points forts et axes d'amélioration viennent de règles à seuils (`src/lib
 - Le départ anticipé n'est signalé que si la trace montre un franchissement de la ligne avant le signal.
 - Les portes à deux bouées ne sont pas gérées. Un franchissement pendant une interruption GPS n'est pas détecté.
 - Les résultats aident à l'analyse et ne remplacent pas un jugement officiel.
-- Les données restent dans ce navigateur (IndexedDB). Effacer les données du site les supprime : conservez vos fichiers GPX.
+- Sans compte, les données restent dans ce navigateur (IndexedDB). Effacer les données du site les supprime : conservez vos fichiers GPX.
 - Le fond de carte OpenStreetMap nécessite une connexion et reste soumis à sa [politique d'usage des tuiles](https://operations.osmfoundation.org/policies/tiles/).
 
 ## Vue d'analyse en cinq sections
@@ -114,7 +114,24 @@ Code : `src/lib/performance.js`, `src/lib/tactics.js`, `src/lib/progress.js` ; i
 
 ## Sauvegarde, export et restauration
 
-Tout reste dans le navigateur (IndexedDB), sans serveur. Chaque modification est enregistrée automatiquement : trace, bouées, parcours, vent, courant, météo, réglages, notes.
+Sans compte, tout reste dans le navigateur (IndexedDB), sans serveur ; avec la connexion Google facultative, les régates sont aussi sauvegardées dans Firebase (voir [docs/cloud-setup.md](docs/cloud-setup.md) et la politique de confidentialité). Chaque modification est enregistrée automatiquement : trace, bouées, parcours, vent, courant, météo, réglages, notes.
+
+### Modes : sans compte ou compte Google
+
+À l'ouverture (Firebase configuré), la page de connexion propose **Se connecter avec Google** ou **Utilisation sans compte**. Sans configuration Firebase, l'application s'ouvre directement en mode sans compte.
+
+| | Sans compte | Compte Google |
+| --- | --- | --- |
+| Stockage sur l'appareil | base IndexedDB `foilrace-lab` | base `foilrace-lab-u-<uid>`, une par compte |
+| Cloud | aucun, aucune donnée envoyée | Firebase (Firestore), synchronisé entre appareils |
+| Après fermeture du navigateur | données conservées | session et données conservées |
+| Visible par l'autre mode | non : espaces strictement séparés | non |
+
+- **Migration volontaire** : à la connexion, si l'espace sans compte contient des régates absentes du cloud, une boîte de dialogue propose de les **copier** dans le compte (aussi disponible dans « Mon compte »). Rien n'est transféré sans accord ; les régates restent dans l'espace sans compte.
+- **Déconnexion** : le moteur envoie les modifications en attente, puis relit le cloud (lecture serveur) pour confirmer que chaque régate y est enregistrée. Seulement ensuite, la base locale du compte, les caches du navigateur et la session sont supprimés. Si la sauvegarde ne peut pas être confirmée (hors ligne, erreur), rien n'est supprimé : l'utilisateur reste connecté, ou choisit explicitement de se déconnecter en perdant les modifications non sauvegardées. Les données cloud ne sont jamais supprimées par une déconnexion ; elles reviennent à la prochaine connexion.
+- Une session expirée ou révoquée ne supprime rien : les données du compte restent sur l'appareil jusqu'à la reconnexion.
+- Le cache hors connexion de Firestore est en mémoire (le cache hors connexion de l'application est la base locale du compte).
+- Code : `src/lib/session.js` (modes, nettoyage), `src/lib/db.js` (bases par espace), `src/lib/cloud/manager.js` (déconnexion, migration), `src/components/cloud/LoginPage.jsx`.
 
 | Action | Où | Résultat |
 | --- | --- | --- |
@@ -136,3 +153,7 @@ src/components/   Carte, replay, graphe, panneaux ; analysis/ (sections), charts
 src/pages/        Tableau de bord, analyse
 tests/            Tests sur des traces synthétiques
 ```
+
+## Pages légales et conformité
+
+Pages statiques dans `public/` : `mentions-legales.html`, `confidentialite.html`, `cgu.html` (liens dans le pied de page de l'application). Les champs `[À COMPLÉTER]`, `[DURÉE À CONFIRMER]` et `[À VÉRIFIER]` sont à renseigner avant publication. `robots.txt`, `sitemap.xml` et `llms.txt` décrivent les pages publiques ; aucune donnée d'utilisateur n'est servie à une adresse publique. Rapport d'audit : `docs/audit-conformite.md`.

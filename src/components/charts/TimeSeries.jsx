@@ -116,6 +116,28 @@ export default function TimeSeries({ data, lines, scale = 1, unit, from, to, onS
         onPointerDown={locate}
         onPointerMove={(event) => (event.buttons === 1 || event.pointerType === 'mouse') && locate(event)}
         onPointerLeave={(event) => event.pointerType === 'mouse' && setHover(null)}
+        role="slider"
+        tabIndex={0}
+        aria-label="Lire les valeurs du graphique : flèches gauche et droite pour se déplacer, Début et Fin pour les extrémités"
+        aria-orientation="horizontal"
+        aria-valuemin={0}
+        aria-valuemax={Math.round(span / 1000)}
+        aria-valuenow={hover ? Math.round((hover.t - from) / 1000) : 0}
+        aria-valuetext={
+          hover
+            ? `${formatDuration((hover.t - from) / 1000)}, ${visible
+                .map((line) => `${line.label} ${Number.isFinite(hover[line.key]) ? `${(hover[line.key] * scale).toFixed(digits).replace('.', ',')} ${unit}` : 'indisponible'}`)
+                .join(', ')}`
+            : 'Aucune position sélectionnée'
+        }
+        onKeyDown={(event) => {
+          const step = span / (event.shiftKey ? 20 : 100)
+          const current = hover ? hover.t : from
+          const target = { ArrowRight: current + step, ArrowLeft: current - step, Home: from, End: from + span }[event.key]
+          if (target === undefined) return
+          event.preventDefault()
+          setHover(nearest(data, Math.min(from + span, Math.max(from, target))))
+        }}
       >
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
           <line className="grid" x1="0" x2={W} y1={zeroY} y2={zeroY} />

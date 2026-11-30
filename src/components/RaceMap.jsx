@@ -190,7 +190,7 @@ export default function RaceMap({
   return (
     <div className={`map-frame${placing ? ' placing' : ''}`}>
       <div className="map-stage">
-      <div ref={container} className="map" />
+      <div ref={container} className="map" role="region" aria-label="Carte de la trace. Les vitesses, distances et statistiques sont disponibles en texte dans les panneaux de l’analyse." />
       <MapTools
         onZoom={(delta) => layers.current.map.setZoom(layers.current.map.getZoom() + delta)}
         onRecenter={() => layers.current.map.fitBounds(layers.current.bounds, { padding: [30, 30] })}

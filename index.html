@@ -10,11 +10,57 @@
       name="description"
       content="Analyse tactique des régates de wingfoil : replay GPS, VMG, manœuvres, secteurs et météo."
     />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <title>FoilRace Lab</title>
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://foilrace-lab.didierbleu90.workers.dev/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="FoilRace Lab" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:title" content="FoilRace Lab : analyse tactique de régates de wingfoil" />
+    <meta
+      property="og:description"
+      content="Importez une trace GPX : replay, vitesses, VMG, manœuvres, secteurs et météo. Gratuit, calculs dans votre navigateur."
+    />
+    <meta property="og:url" content="https://foilrace-lab.didierbleu90.workers.dev/" />
+    <meta property="og:image" content="https://foilrace-lab.didierbleu90.workers.dev/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Logo FoilRace Lab : aile de wingfoil sur une vague" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>FoilRace Lab : analyse tactique de régates de wingfoil</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "FoilRace Lab",
+        "url": "https://foilrace-lab.didierbleu90.workers.dev/",
+        "image": "https://foilrace-lab.didierbleu90.workers.dev/logo.png",
+        "description": "Analyse tactique et de performance de régates de wingfoil à partir de traces GPS GPX : replay, vitesses, VMG, manœuvres, secteurs, météo historique, rapports PDF.",
+        "applicationCategory": "SportsApplication",
+        "operatingSystem": "Navigateur web",
+        "inLanguage": "fr",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main style="max-width: 640px; margin: 40px auto; padding: 0 16px; font-family: sans-serif; line-height: 1.6">
+        <h1>FoilRace Lab</h1>
+        <p>
+          Application gratuite d’analyse tactique et de performance de régates de wingfoil à partir de traces GPX :
+          replay, vitesses, VMG, manœuvres, secteurs et météo. Elle nécessite JavaScript.
+        </p>
+        <ul>
+          <li><a href="/mentions-legales.html">Mentions légales</a></li>
+          <li><a href="/confidentialite.html">Politique de confidentialité</a></li>
+          <li><a href="/cgu.html">Conditions d’utilisation</a></li>
+        </ul>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

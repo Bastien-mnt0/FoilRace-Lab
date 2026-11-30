@@ -21,7 +21,7 @@ export default function ReportButton({ race, result }) {
       const link = Object.assign(document.createElement('a'), { href: url, download: fileName(race.name) })
       link.click()
       setTimeout(() => URL.revokeObjectURL(url), 10000)
-      notify(`Rapport PDF créé : ${fileName(race.name)}`)
+      notify(`Rapport PDF créé : ${fileName(race.name)}. Il contient le nom, les notes, le tracé et les statistiques de la régate : partagez-le avec prudence.`, 'success', 9000)
     } catch (failure) {
       console.error(failure)
       setError('La création du PDF a échoué.')

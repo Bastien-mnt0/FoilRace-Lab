@@ -82,6 +82,22 @@ h3 {
   line-height: 1.5;
 }
 
+.skip-link {
+  position: fixed;
+  top: -80px;
+  left: 12px;
+  z-index: 2000;
+  padding: 10px 16px;
+  border: 2px solid var(--tint);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+}
+.skip-link:focus {
+  top: 12px;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -96,6 +112,9 @@ h3 {
   outline-offset: 2px;
 }
 
+main:focus {
+  outline: none;
+}
 main {
   width: min(100%, 1600px);
   margin: 0 auto;

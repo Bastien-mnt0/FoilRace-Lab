@@ -20,11 +20,11 @@ export const subscribeSettings = (listener) => {
 }
 
 export async function loadSettings() {
-  const stored = await local.kvGet('settings')
-  if (stored) {
-    settings = { ...DEFAULT_SETTINGS, ...stored }
-    emit()
-  }
+  // Préférences de l'espace actif (sans compte, ou compte connecté) : jamais celles de l'espace précédent.
+  clearTimeout(timer)
+  const stored = await local.kvGet('settings').catch(() => null)
+  settings = stored ? { ...DEFAULT_SETTINGS, ...stored } : { ...DEFAULT_SETTINGS, updatedAt: 0 }
+  emit()
 }
 
 export function updateSettings(patch) {

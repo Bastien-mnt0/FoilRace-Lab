@@ -1,0 +1,32 @@
+# FoilRace Lab
+
+> Application web gratuite d'analyse tactique et de performance de régates de wingfoil (et d'autres sports nautiques) à partir de traces GPS au format GPX. Les analyses sont indicatives : ce n'est ni un chronométrage ni un classement officiel.
+
+## Fonctionnement
+- Import de traces GPX (jusqu'à 25 Mo par fichier) et de sauvegardes JSON de l'application.
+- Tout est calculé dans le navigateur. Les régates sont enregistrées localement (IndexedDB) : l'éditeur n'y a pas accès.
+- Connexion Google et sauvegarde cloud (Firebase) facultatives, uniquement à la demande de l'utilisateur ; l'application reste utilisable sans compte.
+- Les cartes utilisent OpenStreetMap ; la météo historique (Open-Meteo, à la demande) reçoit seulement les dates et une position moyenne arrondie à 0,01°.
+
+## Public
+Pratiquants amateurs et compétiteurs de wingfoil et d'autres sports nautiques, clubs, entraîneurs et professionnels du sport.
+
+## Fonctionnalités
+- Carte et replay de la trace avec curseur temporel ; vitesses, distance, durée, VMG, allures et bords.
+- Analyse des virements et empannages, des départs et des passages de bouées, par secteurs.
+- Comparaison de 2 à 6 régates ; météo historique corrigeable ; qualité des données GPS.
+- Rapports PDF ; exports GPX, CSV et JSON ; sauvegarde et restauration.
+
+## Limites
+- Les résultats dépendent de la qualité de la trace GPS, des paramètres saisis (vent, courant, bouées, lignes) et des modèles utilisés.
+- La météo vient de modèles, pas de mesures locales.
+- Aucune donnée d'utilisateur n'est publique : traces, régates, sauvegardes et espaces connectés ne sont pas accessibles aux robots.
+
+## Pages publiques
+- [Application](https://foilrace-lab.didierbleu90.workers.dev/)
+- [Mentions légales](https://foilrace-lab.didierbleu90.workers.dev/mentions-legales.html)
+- [Politique de confidentialité](https://foilrace-lab.didierbleu90.workers.dev/confidentialite.html)
+- [Conditions d'utilisation](https://foilrace-lab.didierbleu90.workers.dev/cgu.html)
+
+## Contact
+foilrace.lab@gmail.com

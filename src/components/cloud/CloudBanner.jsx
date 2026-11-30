@@ -15,10 +15,11 @@ export default function CloudBanner({ compact = false }) {
       <aside className={`cloud-banner${compact ? ' compact' : ''}`}>
         <Icon name="cloud" size={compact ? 20 : 24} />
         <div>
-          <strong>{auth.expired ? 'Session expirée' : 'Retrouvez vos régates sur tous vos appareils'}</strong>
+          <strong>{auth.expired ? 'Session expirée' : 'Utilisation sans compte : données uniquement sur cet appareil'}</strong>
           <p className="muted">
             {auth.error ||
-              'Connectez-vous avec Google : vos traces GPX, analyses et records sont sauvegardés dans votre espace personnel. Vos données actuelles restent intactes.'}
+              'Vos régates sont enregistrées dans ce navigateur, sans synchronisation : elles ne sont pas disponibles sur vos autres appareils. Connectez-vous avec Google pour les sauvegarder dans le cloud ; rien n’est transféré sans votre accord.'}{' '}
+            <a href="/confidentialite.html">Données et confidentialité</a>
           </p>
         </div>
         <GoogleButton />

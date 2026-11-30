@@ -13,13 +13,13 @@ export default function MigrationDialog() {
       <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="migration-title">
         {(phase === 'proposed' || phase === 'interrupted') && (
           <>
-            <h2 id="migration-title">{phase === 'interrupted' ? 'Reprendre le transfert ?' : 'Transférer vos régates vers votre compte ?'}</h2>
+            <h2 id="migration-title">{phase === 'interrupted' ? 'Reprendre le transfert ?' : 'Ajouter vos régates locales à votre compte ?'}</h2>
             <p className="dialog-message">
-              {candidates} régate{plural} enregistrée{plural} sur cet appareil {candidates > 1 ? 'ne sont' : 'n’est'} pas encore dans votre compte. Transférez-
-              {candidates > 1 ? 'les' : 'la'} pour {candidates > 1 ? 'les' : 'la'} retrouver sur tous vos appareils.
+              {candidates} régate{plural} enregistrée{plural} en mode « sans compte » sur cet appareil {candidates > 1 ? 'ne sont' : 'n’est'} pas dans votre compte.
+              Si vous le souhaitez, copiez-{candidates > 1 ? 'les' : 'la'} dans votre compte pour {candidates > 1 ? 'les' : 'la'} retrouver sur tous vos appareils.
             </p>
             <ul className="dialog-message migration-points">
-              <li>Rien n’est supprimé de cet appareil.</li>
+              <li>C’est une copie : vos régates restent aussi dans le mode « sans compte » de cet appareil, rien n’est supprimé.</li>
               <li>Chaque fichier est relu dans le cloud et vérifié (empreinte SHA-256).</li>
               <li>Les doublons déjà présents dans votre compte sont évités.</li>
               <li>Si le transfert s’interrompt, il reprend là où il s’est arrêté.</li>
@@ -27,7 +27,7 @@ export default function MigrationDialog() {
             <div className="dialog-actions">
               <button type="button" onClick={postponeMigration}>Plus tard</button>
               <button type="button" className="primary" onClick={startMigration} autoFocus>
-                {phase === 'interrupted' ? 'Reprendre' : 'Transférer'}
+                {phase === 'interrupted' ? 'Reprendre' : 'Copier dans mon compte'}
               </button>
             </div>
           </>

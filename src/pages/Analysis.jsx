@@ -165,12 +165,29 @@ function Workspace({ race, error, update, cached }) {
         </p>
       )}
 
-      <nav className="section-nav" role="tablist" aria-label="Sections de l'analyse">
+      <div
+        className="section-nav"
+        role="tablist"
+        aria-label="Sections de l'analyse"
+        onKeyDown={(event) => {
+          const keys = SECTIONS.map(([key]) => key)
+          const index = keys.indexOf(section)
+          const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: keys.length - 1 }[event.key]
+          if (next === undefined) return
+          event.preventDefault()
+          const target = keys[(next + keys.length) % keys.length]
+          go(target)
+          requestAnimationFrame(() => document.getElementById(`tab-${target}`)?.focus())
+        }}
+      >
         {SECTIONS.map(([key, label, icon]) => (
           <button
             key={key}
+            id={`tab-${key}`}
             role="tab"
             aria-selected={section === key}
+            aria-controls="analysis-panel"
+            tabIndex={section === key ? 0 : -1}
             onClick={(event) => {
               go(key)
               event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center' })
@@ -180,9 +197,9 @@ function Workspace({ race, error, update, cached }) {
             {label}
           </button>
         ))}
-      </nav>
+      </div>
 
-      <div role="tabpanel" key={section} className="section-body">
+      <div role="tabpanel" id="analysis-panel" aria-labelledby={`tab-${section}`} key={section} className="section-body">
         {section === 'overview' && (
           <ReplaySection
             race={race}

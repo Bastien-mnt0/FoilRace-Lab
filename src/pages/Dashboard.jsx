@@ -10,7 +10,7 @@ import { useAuth } from '../hooks/useCloud.js'
 import { isVisible } from '../lib/cloud/library.js'
 import { local } from '../lib/cloud/local.js'
 import { cloudConfigured } from '../lib/cloud/config.js'
-import { exportRace } from '../lib/files.js'
+import { exportRace, PRIVACY_NOTE } from '../lib/files.js'
 import { notify } from '../lib/notify.js'
 import { duplicateRace, readGpxFile } from '../lib/race.js'
 import { deleteRace, getRace, listRaces, saveRace, subscribeChanges } from '../lib/storage.js'
@@ -136,7 +136,7 @@ export default function Dashboard() {
   const remove = async (race) => {
     const confirmed = await askConfirm({
       title: 'Supprimer cette régate ?',
-      message: `« ${race.name} » sera supprimée définitivement. Cette action est irréversible.`,
+      message: `« ${race.name} » sera supprimée définitivement de cet appareil. Si elle est synchronisée avec votre compte, elle sera aussi supprimée du cloud. Cette action est irréversible.`,
       confirm: 'Supprimer',
       danger: true,
     })
@@ -178,7 +178,7 @@ export default function Dashboard() {
 
   const backup = async (race) => {
     try {
-      notify(`Sauvegarde JSON exportée : ${await exportRace('json', race)}`)
+      notify(`Sauvegarde JSON exportée : ${await exportRace('json', race)}. ${PRIVACY_NOTE}`, 'success', 9000)
     } catch {
       notify('L’export JSON a échoué.', 'error')
     }

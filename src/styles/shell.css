@@ -124,6 +124,40 @@ body::before {
     font-size: 11px;
   }
   main {
-    padding: 20px 16px 120px;
+    padding: 20px 16px 24px;
   }
+  .site-footer {
+    padding-bottom: 112px;
+  }
+}
+
+/* Pied de page : liens légaux et contact */
+.site-footer {
+  width: min(100%, 1600px);
+  margin: 0 auto;
+  padding: 20px 20px 48px;
+  border-top: 1px solid var(--hairline);
+  color: var(--text-2);
+  font-size: var(--fs-footnote);
+}
+.site-footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.site-footer a {
+  display: inline-block;
+  padding: 8px 0;
+  color: var(--text-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.site-footer a:hover {
+  color: var(--text);
+}
+.site-footer p {
+  margin: 4px 0 0;
 }

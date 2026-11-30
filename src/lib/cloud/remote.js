@@ -1,5 +1,5 @@
 import {
-  Bytes, collection, doc, getDoc, getDocs, onSnapshot, runTransaction, serverTimestamp, setDoc, updateDoc, writeBatch,
+  Bytes, collection, doc, getDoc, getDocs, getDocsFromServer, onSnapshot, runTransaction, serverTimestamp, setDoc, updateDoc, writeBatch,
 } from 'firebase/firestore'
 import { getFirebase } from './firebase.js'
 import { joinBytes, packText, splitBytes, unpackText } from './blobs.js'
@@ -98,6 +98,10 @@ export function createRemote(uid) {
     uid,
 
     listMetas: guard(async () => (await getDocs(racesCol)).docs.map(metaOf)),
+
+    // Lecture obligatoirement auprès du serveur (jamais depuis un cache) : sert à confirmer qu'une sauvegarde est
+    // bien dans le cloud avant de supprimer les données de l'appareil. Hors connexion, elle échoue.
+    listMetasFromServer: guard(async () => (await getDocsFromServer(racesCol)).docs.map(metaOf)),
 
     // Flux temps réel : un changement fait sur un autre appareil arrive ici en quelques secondes.
     subscribe(onMetas, onError) {

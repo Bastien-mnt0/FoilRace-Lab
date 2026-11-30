@@ -1,24 +1,38 @@
-import { dbAll, dbDelete, dbGet, dbKeys, dbPut } from '../db.js'
-import { deleteRace, getRace, saveRace } from '../storage.js'
+import { dbAll, dbClear, dbDelete, dbGet, dbKeys, dbPut, getScope, inScope } from '../db.js'
+import { deleteRace, saveRace } from '../storage.js'
 
 // Adaptateur « stockage local » du moteur de synchronisation (IndexedDB).
-export const local = {
-  listRaceIds: () => dbKeys('races'),
-  getRace,
-  saveRaceSilent: (race) => saveRace(race, { silent: true }),
-  deleteRaceSilent: (id) => deleteRace(id, { silent: true }),
-  listMeta: () => dbAll('syncmeta'),
-  getMeta: (id) => dbGet('syncmeta', id),
-  putMeta: (meta) => dbPut('syncmeta', meta),
-  delMeta: (id) => dbDelete('syncmeta', id),
-  getSource: (id) => dbGet('sources', id),
-  putSource: (id, text) => dbPut('sources', { id, text }),
-  getAnalysis: (id) => dbGet('analyses', id),
-  putAnalysis: (entry) => dbPut('analyses', entry),
-  getSummary: (id) => dbGet('summaries', id),
-  putSummary: (entry) => dbPut('summaries', entry),
-  listSummaries: () => dbAll('summaries'),
-  kvGet: async (key) => (await dbGet('kv', key))?.value,
-  kvSet: (key, value) => dbPut('kv', { key, value }),
-  kvDelete: (key) => dbDelete('kv', key),
+// createLocal(espace) : adaptateur lié à un espace précis (le moteur d'un compte ne peut jamais écrire ailleurs,
+// même si l'espace actif change pendant une opération en cours). `local` suit l'espace actif.
+export function createLocal(name = null) {
+  const db = name
+    ? inScope(name)
+    : { get: dbGet, all: dbAll, put: dbPut, delete: dbDelete, keys: dbKeys, clear: dbClear }
+  // Les écritures de l'espace actif préviennent l'interface (BroadcastChannel, abonnés) ; les autres sont silencieuses.
+  const active = () => !name || name === getScope()
+  return {
+    listRaceIds: () => db.keys('races'),
+    getRace: (id) => db.get('races', id),
+    saveRaceSilent: (race) => (active() ? saveRace(race, { silent: true }) : db.put('races', race)),
+    deleteRaceSilent: async (id) => {
+      if (active()) return deleteRace(id, { silent: true })
+      await Promise.all(['races', 'sources', 'analyses', 'summaries'].map((store) => db.delete(store, id)))
+    },
+    listMeta: () => db.all('syncmeta'),
+    getMeta: (id) => db.get('syncmeta', id),
+    putMeta: (meta) => db.put('syncmeta', meta),
+    delMeta: (id) => db.delete('syncmeta', id),
+    getSource: (id) => db.get('sources', id),
+    putSource: (id, text) => db.put('sources', { id, text }),
+    getAnalysis: (id) => db.get('analyses', id),
+    putAnalysis: (entry) => db.put('analyses', entry),
+    getSummary: (id) => db.get('summaries', id),
+    putSummary: (entry) => db.put('summaries', entry),
+    listSummaries: () => db.all('summaries'),
+    kvGet: async (key) => (await db.get('kv', key))?.value,
+    kvSet: (key, value) => db.put('kv', { key, value }),
+    kvDelete: (key) => db.delete('kv', key),
+  }
 }
+
+export const local = createLocal()

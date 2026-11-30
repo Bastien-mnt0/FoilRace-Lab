@@ -27,7 +27,7 @@ function device(cloud, name = 'A') {
   const local = createMemoryLocal()
   const events = []
   const engine = createSyncEngine({
-    local, remote: cloud.remote(), uid: UID, deviceId: name, makeGpx: toGpx,
+    local, remote: cloud.remote(), uid: UID, deviceId: name, makeGpx: toGpx, adoptLocal: true,
     onEvent: (event) => events.push(event), setTimer: () => 0, clearTimer: () => {},
   })
   const save = async (race, { silent = false } = {}) => {
@@ -204,43 +204,137 @@ test('analyse : envoyée avec son résumé, rapatriée sur l’autre appareil', 
   assert.equal((await b.local.getSummary('r1')).summary.best10, 9.5)
 })
 
-test('migration : envoi vérifié, doublons évités, reprise après interruption', async () => {
+test('migration volontaire : copie vérifiée, doublons évités, reprise après interruption', async () => {
   const cloud = createFakeCloud()
-  const a = device(cloud, 'A')
+  const a = device(cloud, 'A') // espace du compte sur l'appareil A
   const b = device(cloud, 'B')
-  for (const id of ['r1', 'r2', 'r3']) await a.local.saveRaceSilent(makeRace(id, `Session ${id}`))
-  assert.deepEqual((await findCandidates(a.local, UID)).sort(), ['r1', 'r2', 'r3'])
+  const guestA = createMemoryLocal() // espace « sans compte » de l'appareil A
+  for (const id of ['r1', 'r2', 'r3']) await guestA.saveRaceSilent(makeRace(id, `Session ${id}`))
+  assert.deepEqual((await findCandidates(guestA, a.local, UID)).sort(), ['r1', 'r2', 'r3'])
+  assert.equal(a.local.stores.races.size, 0, 'rien n’est copié sans demande')
 
   // Le réseau tombe au milieu : la migration s'arrête proprement
   let calls = 0
-  const original = cloud.remote
   const flaky = cloud.remote()
   const engine = createSyncEngine({
     local: a.local, uid: UID, deviceId: 'A', makeGpx: toGpx, setTimer: () => 0, clearTimer: () => {},
     remote: { ...flaky, putTrack: async (...args) => { calls += 1; if (calls === 2) throw new SyncError('network', 'coupure'); return flaky.putTrack(...args) } },
   })
-  const ctx = { local: a.local, engine, uid: UID, deviceId: 'A', makeGpx: toGpx }
+  const ctx = { source: guestA, local: a.local, engine, uid: UID, deviceId: 'A', makeGpx: toGpx }
   await assert.rejects(() => runMigration(ctx), (e) => e.kind === 'network')
   assert.equal(cloud.docs.size, 1)
-  assert.equal(a.local.stores.races.size, 3, 'aucune donnée locale supprimée')
-  assert.equal((await a.local.kvGet(`migration:${UID}`)).status, 'interrupted')
+  assert.equal(guestA.stores.races.size, 3, 'l’espace sans compte reste intact')
+  assert.equal((await guestA.kvGet(`migration:${UID}`)).status, 'interrupted')
 
   // Reprise : seules les régates restantes sont envoyées
   const report = await runMigration({ ...ctx, engine: a.engine })
   assert.equal(cloud.docs.size, 3)
   assert.equal(report.failed.length, 0)
-  assert.equal((await a.local.kvGet(`migration:${UID}`)).status, 'done')
+  assert.equal((await guestA.kvGet(`migration:${UID}`)).status, 'done')
   assert.equal(a.local.stores.races.size, 3)
+  assert.equal(guestA.stores.races.size, 3, 'copie, pas déplacement')
+  assert.deepEqual(await findCandidates(guestA, a.local, UID), [], 'plus rien à proposer')
+
+  // Une régate supprimée du compte n'est pas reproposée depuis l'espace sans compte
+  await a.local.deleteRaceSilent('r2')
+  assert.deepEqual(await findCandidates(guestA, a.local, UID), [])
+
+  // Une régate déjà dans le cloud du compte (transférée depuis un autre appareil, ou revenue après reconnexion) n'est pas proposée
+  const guestC = createMemoryLocal()
+  await guestC.saveRaceSilent(makeRace('r1', 'Session r1'))
+  assert.deepEqual(await findCandidates(guestC, createMemoryLocal(), UID, await a.engine.remoteIds()), [])
+  assert.deepEqual(await findCandidates(guestC, createMemoryLocal(), UID, new Set()), ['r1'])
 
   // Un second appareil possède la même régate (mêmes données) : doublon écarté, rien de perdu
-  await b.local.saveRaceSilent(makeRace('autre-id', 'Session r1'))
-  await b.local.saveRaceSilent(makeRace('autre-2', 'Session différente', { notes: 'réglages différents' }))
-  const second = await runMigration({ local: b.local, engine: b.engine, uid: UID, deviceId: 'B', makeGpx: toGpx })
+  const guestB = createMemoryLocal()
+  await guestB.saveRaceSilent(makeRace('autre-id', 'Session r1'))
+  await guestB.saveRaceSilent(makeRace('autre-2', 'Session différente', { notes: 'réglages différents' }))
+  const second = await runMigration({ source: guestB, local: b.local, engine: b.engine, uid: UID, deviceId: 'B', makeGpx: toGpx })
   assert.equal(second.duplicates, 1)
   assert.equal(second.uploaded, 1)
   assert.equal(b.local.stores.races.has('autre-id'), false)
   assert.equal(b.local.stores.races.has('autre-2'), true)
-  void original
+  assert.equal(guestB.stores.races.size, 2, 'aucune régate de l’espace sans compte supprimée')
+})
+
+test('vérification avant déconnexion : confirme que tout est dans le cloud', async () => {
+  const cloud = createFakeCloud()
+  const a = device(cloud)
+  await a.save(makeRace('r1'))
+  await a.save(makeRace('r2', 'Deux'))
+
+  // Modifications en attente : la vérification refuse
+  let check = await a.engine.verifyCloud()
+  assert.equal(check.ok, false)
+  assert.deepEqual(check.unsaved.sort(), ['r1', 'r2'])
+
+  await a.engine.syncNow()
+  check = await a.engine.verifyCloud()
+  assert.deepEqual(check, { ok: true, unsaved: [] })
+
+  // Modification locale non envoyée
+  await a.save(makeRace('r1', 'Session modifiée', { modifiedAt: 5000 }))
+  check = await a.engine.verifyCloud()
+  assert.deepEqual(check.unsaved, ['r1'])
+  await a.engine.syncNow()
+  assert.equal((await a.engine.verifyCloud()).ok, true)
+
+  // Le cloud a perdu la régate (ou ne l'a jamais reçue) : la copie locale est la seule, la vérification refuse
+  cloud.docs.delete('r2')
+  assert.deepEqual((await a.engine.verifyCloud()).unsaved, ['r2'])
+
+  // Hors connexion : impossible de confirmer, jamais de faux « tout est sauvegardé »
+  cloud.offline = true
+  await assert.rejects(() => a.engine.verifyCloud(), (e) => e.kind === 'network')
+})
+
+test('vérification : suppression en attente et contenu cloud différent', async () => {
+  const cloud = createFakeCloud()
+  const a = device(cloud)
+  await a.save(makeRace('r1'))
+  await a.engine.syncNow()
+  await a.local.deleteRaceSilent('r1')
+  await markDeleted(a.local, 'r1')
+  assert.deepEqual((await a.engine.verifyCloud()).unsaved, ['r1'])
+
+  // Même révision côté cloud mais contenu différent : la régate n'est pas considérée comme sauvegardée
+  const c = device(cloud)
+  await c.save(makeRace('r5'))
+  await c.engine.syncNow()
+  cloud.docs.set('r5', { ...cloud.docs.get('r5'), bodyHash: 'autre' })
+  assert.deepEqual((await c.engine.verifyCloud()).unsaved, ['r5'])
+})
+
+test('espace du compte : une régate sans suivi est adoptée et envoyée', async () => {
+  const cloud = createFakeCloud()
+  const a = device(cloud)
+  await a.local.saveRaceSilent(makeRace('orpheline')) // pas de méta (fermeture entre l'enregistrement et le marquage)
+  await a.engine.syncNow()
+  assert.ok(cloud.docs.has('orpheline'))
+  assert.equal((await a.engine.verifyCloud()).ok, true)
+})
+
+test('arrêt du moteur : attend la fin de l’opération en cours', async () => {
+  const cloud = createFakeCloud()
+  const a = device(cloud)
+  await a.save(makeRace('r1'))
+  let release
+  const gate = new Promise((resolve) => (release = resolve))
+  const slow = cloud.remote()
+  const engine = createSyncEngine({
+    local: a.local, uid: UID, deviceId: 'A', makeGpx: toGpx, setTimer: () => 0, clearTimer: () => {},
+    remote: { ...slow, putTrack: async (...args) => { await gate; return slow.putTrack(...args) } },
+  })
+  const running = engine.syncNow()
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  let stopped = false
+  const stopping = engine.stop().then(() => { stopped = true })
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  assert.equal(stopped, false, 'le moteur attend la fin de l’envoi')
+  release()
+  await stopping
+  await running
+  assert.equal(stopped, true)
 })
 
 test('records personnels', () => {

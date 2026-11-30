@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import GoogleButton from './GoogleButton.jsx'
 import SyncBadge from './SyncBadge.jsx'
 import Icon from '../ui/Icon.jsx'
-import { useAuth } from '../../hooks/useCloud.js'
-import { signOut } from '../../lib/cloud/manager.js'
+import { useAuth, useSync } from '../../hooks/useCloud.js'
+import { logout } from '../../lib/cloud/logout.js'
 
 export function Avatar({ user, size = 34 }) {
   const [failed, setFailed] = useState(false)
@@ -20,6 +20,7 @@ export function Avatar({ user, size = 34 }) {
 // Barre du haut : bouton de connexion, ou avatar avec menu (compte, bibliothèque, état de synchro, déconnexion).
 export default function AccountMenu() {
   const { status, user } = useAuth()
+  const { leaving } = useSync()
   const [open, setOpen] = useState(false)
   const root = useRef(null)
 
@@ -61,8 +62,8 @@ export default function AccountMenu() {
           <a role="menuitem" href="#/account" onClick={() => setOpen(false)}>
             <Icon name="user" size={18} /> Mon compte
           </a>
-          <button type="button" role="menuitem" onClick={() => signOut()}>
-            <Icon name="logout" size={18} /> Se déconnecter
+          <button type="button" role="menuitem" disabled={leaving} onClick={() => { setOpen(false); logout() }}>
+            <Icon name="logout" size={18} /> {leaving ? 'Déconnexion…' : 'Se déconnecter'}
           </button>
         </div>
       )}

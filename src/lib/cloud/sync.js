@@ -71,6 +71,7 @@ export function createSyncEngine({
   uid,
   deviceId,
   makeGpx,
+  adoptLocal = false, // espace d'un compte : toute régate locale sans suivi de synchronisation est envoyée au compte
   now = Date.now,
   onChange = () => {},
   onEvent = () => {},
@@ -244,6 +245,12 @@ export function createSyncEngine({
 
   async function reconcile() {
     await ensureMetas()
+    if (adoptLocal) {
+      // Dans l'espace d'un compte, tout appartient au compte : une régate sans suivi (fermeture du navigateur entre
+      // l'enregistrement et le marquage) ne doit pas rester hors du cloud.
+      const tracked = new Set((await local.listMeta()).map((meta) => meta.id))
+      for (const id of await local.listRaceIds()) if (!tracked.has(id) && !metas.has(id)) await markDirty(local, uid, id, now)
+    }
     const own = (await local.listMeta()).filter((meta) => meta.uid === uid)
     const byId = new Map(own.map((meta) => [meta.id, meta]))
     const present = new Set(await local.listRaceIds())
@@ -382,12 +389,39 @@ export function createSyncEngine({
       )
       trigger(0)
     },
-    stop() {
+    // Arrête le moteur et attend la fin de l'opération en cours (au plus `wait` ms) : plus aucune écriture ne part
+    // ensuite vers le stockage local.
+    async stop(wait = 8000) {
       stopped = true
       unsubscribe?.()
       clearTimer(debounce)
       clearTimer(retry)
       debounce = retry = null
+      if (running) {
+        let timer
+        await Promise.race([running.catch(() => {}), new Promise((resolve) => (timer = setTimeout(resolve, wait)))])
+        clearTimeout(timer)
+      }
+    },
+    // Confirme, auprès du serveur, que chaque régate de l'appareil est bien enregistrée dans le cloud.
+    // Renvoie { ok, unsaved } ; lève une SyncError « network » si le serveur est injoignable.
+    async verifyCloud() {
+      const remoteById = mapById(await (remote.listMetasFromServer ?? remote.listMetas)())
+      const metaById = mapById(await local.listMeta())
+      const unsaved = []
+      for (const id of await local.listRaceIds()) {
+        const meta = metaById.get(id)
+        const doc = remoteById.get(id)
+        let saved = Boolean(meta && meta.uid === uid && !meta.dirty && !meta.tombstone && !meta.error && doc)
+        if (saved && !doc.deleted) {
+          const same = meta.bodyHash === doc.bodyHash && meta.trackHash === doc.trackHash
+          // Une révision plus récente venue d'un autre appareil n'est pas une perte : notre contenu y a déjà été envoyé.
+          if (!same && !(doc.rev > meta.rev)) saved = false
+        }
+        if (!saved) unsaved.push(id)
+      }
+      for (const meta of metaById.values()) if (meta.uid === uid && meta.tombstone && !unsaved.includes(meta.id)) unsaved.push(meta.id)
+      return { ok: unsaved.length === 0, unsaved }
     },
     // ----- Pour la migration -----
     async claim(id) {
@@ -404,6 +438,10 @@ export function createSyncEngine({
     async findRemote(match) {
       await ensureMetas()
       return [...metas.values()].find((doc) => !doc.deleted && match(doc)) ?? null
+    },
+    async remoteIds() {
+      await ensureMetas()
+      return new Set(metas.keys())
     },
     async refreshRemote() {
       metas = null

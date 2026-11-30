@@ -1,15 +1,20 @@
-import { dbAll, dbDelete, dbGet, dbPut } from './db.js'
+import { dbAll, dbDelete, dbGet, dbPut, getScope } from './db.js'
 
 const STORE = 'races'
 
 // Changements locaux : l'interface se rafraîchit, la synchronisation cloud se déclenche.
 // type : « put » et « delete » viennent d'une action de l'utilisateur ; « remote » d'une synchronisation.
-// `external` : l'événement vient d'un autre onglet.
+// `external` : l'événement vient d'un autre onglet (de même espace : un onglet sans compte et un onglet connecté
+// n'échangent rien).
 const listeners = new Set()
 const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('foilrace-changes')
 
 const emit = (event) => listeners.forEach((listener) => listener(event))
-if (channel) channel.onmessage = (message) => emit({ ...message.data, external: true })
+if (channel) {
+  channel.onmessage = ({ data }) => {
+    if (data?.scope === getScope()) emit({ type: data.type, id: data.id, external: true })
+  }
+}
 
 export const subscribeChanges = (listener) => {
   listeners.add(listener)
@@ -18,7 +23,7 @@ export const subscribeChanges = (listener) => {
 
 function announce(event) {
   emit(event)
-  channel?.postMessage(event)
+  channel?.postMessage({ ...event, scope: getScope() })
 }
 
 export async function listRaces() {

@@ -15,6 +15,21 @@ function Dialog({ dialog }) {
     }
     const onKey = (event) => {
       if (event.key === 'Escape') dialog.resolve(cancelValue)
+      if (event.key !== 'Tab') return
+      const focusable = [...document.querySelectorAll('.dialog button:not(:disabled), .dialog input:not(:disabled)')]
+      if (!focusable.length) return
+      const first = focusable[0]
+      const last = focusable.at(-1)
+      if (!focusable.includes(document.activeElement)) {
+        event.preventDefault()
+        first.focus()
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => {

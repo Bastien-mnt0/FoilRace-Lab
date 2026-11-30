@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Politique de confidentialité – FoilRace Lab</title>
+    <meta name="description" content="Quelles données FoilRace Lab traite, où elles sont stockées, avec quels services tiers, et comment exercer vos droits." />
+    <link rel="canonical" href="https://foilrace-lab.didierbleu90.workers.dev/confidentialite.html" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/legal.css" />
+  </head>
+  <body>
+    <a class="skip" href="#contenu">Aller au contenu</a>
+    <header class="site"><a class="brand" href="/"><img src="/logo.png" alt="" width="32" height="32" />FoilRace <b>Lab</b></a></header>
+    <main id="contenu">
+      <h1>Politique de confidentialité</h1>
+      <p class="meta">Dernière mise à jour : 30 novembre 2026.</p>
+
+      <div class="box">
+        <strong>L’essentiel.</strong> FoilRace Lab fonctionne sans compte : vos régates restent dans votre navigateur et l’éditeur n’y a pas accès. Si vous choisissez de vous connecter avec Google, vos régates (y compris leurs traces GPS horodatées) sont envoyées dans votre espace personnel Firebase ; les données de connexion sont alors traitées aux États-Unis. Les cartes et la météo font appel à des services tiers.
+      </div>
+
+      <h2>1. Qui est responsable ?</h2>
+      <p>
+        L’éditeur de FoilRace Lab, particulier agissant à titre non professionnel (voir les <a href="/mentions-legales.html">mentions légales</a>), est responsable du traitement des données de compte et de sauvegarde cloud décrites ci-dessous. Contact : <a href="mailto:foilrace.lab@gmail.com">foilrace.lab@gmail.com</a>.
+      </p>
+      <p>Les services tiers cités (Google, Open-Meteo, OpenStreetMap, Cloudflare) traitent certaines données pour leur propre compte ; ils sont indiqués distinctement.</p>
+
+      <h2>2. Vos traces GPS sont des données personnelles</h2>
+      <p>
+        Une trace GPX contient des positions et des heures précises. Elle peut révéler les lieux où vous pratiquez, vos horaires et vos habitudes ; elle n’est pas anonyme. Un fichier GPX peut aussi contenir des informations ajoutées par votre appareil ou votre application (nom, appareil, parfois d’autres champs). FoilRace Lab n’en utilise que la trace, le nom et les heures pour l’analyse, mais conserve le fichier d’origine tel que vous l’avez importé, en entier et avec ses métadonnées éventuelles, sur votre appareil et, si vous utilisez la sauvegarde cloud, dans votre espace Firebase.
+      </p>
+
+      <h2>3. Traitements</h2>
+      <div class="table-wrap">
+        <table>
+          <caption>Données, finalités, destinataires et durées par traitement</caption>
+          <thead>
+            <tr><th scope="col">Traitement</th><th scope="col">Données</th><th scope="col">Finalité et base</th><th scope="col">Destinataires</th><th scope="col">Durée</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">A. Utilisation locale (sans compte)</th>
+              <td>Traces GPS, coordonnées, horodatages, qualité GPS, bouées, parcours, vent, météo récupérée, notes, noms de régates, statistiques calculées, GPX d’origine, préférences.</td>
+              <td>Analyser vos sorties. Les données restent sur votre appareil : l’éditeur ne les reçoit pas.</td>
+              <td>Aucun (stockage IndexedDB de votre navigateur).</td>
+              <td>Jusqu’à ce que vous supprimiez la régate ou effaciez les données du site.</td>
+            </tr>
+            <tr>
+              <th scope="row">B. Compte Google et sauvegarde cloud (facultatif)</th>
+              <td>Nom, adresse e-mail, photo de profil Google, identifiant Firebase ; régates complètes (traces GPS horodatées, GPX d’origine, noms, notes, bouées, parcours, météo, analyses), préférences, records, identifiant technique d’appareil.</td>
+              <td>Vous authentifier, sauvegarder et synchroniser vos régates entre appareils, à votre demande. Base légale : exécution du service que vous demandez (art. 6.1.b du RGPD).</td>
+              <td>Google (Firebase Authentication et Cloud Firestore), en qualité de prestataire de l’éditeur. Voir la section « Transferts hors de l’Union européenne » ci-dessous.</td>
+              <td>Jusqu’à suppression de la régate ou du compte par vous. Une régate supprimée laisse un marqueur technique minimal (identifiant, date) tant que le compte existe. Aucune suppression automatique en cas d’inactivité : vos données restent jusqu’à ce que vous les supprimiez, ou que vous demandiez leur suppression par e-mail. Selon Google, Firebase Authentication conserve les adresses IP journalisées quelques semaines ; après suppression du compte, les autres données d’authentification sont effacées des systèmes actifs et des sauvegardes sous 180 jours (<a href="https://firebase.google.com/support/privacy">source</a>).</td>
+            </tr>
+            <tr>
+              <th scope="row">C. Météo historique (à la demande)</th>
+              <td>Dates de la sortie et position moyenne de la trace arrondie à 0,01° (environ 1 km), envoyées à Open-Meteo. Comme pour toute requête, Open-Meteo reçoit aussi votre adresse IP et des informations techniques du navigateur.</td>
+              <td>Récupérer le vent et la météo de la période, uniquement quand vous cliquez sur le bouton correspondant. Aucune trace complète n’est envoyée.</td>
+              <td>Open-Meteo, responsable de ses propres traitements (<a href="https://open-meteo.com/en/terms">conditions</a>). L’éditeur ne reçoit pas ces requêtes.</td>
+              <td>Selon Open-Meteo (OpenMeteo GmbH) : journaux du serveur, pouvant contenir les coordonnées transmises et l’adresse IP, supprimés après 90 jours (<a href="https://open-meteo.com/en/terms">conditions d’Open-Meteo</a>, consultées le 30 novembre 2026).</td>
+            </tr>
+            <tr>
+              <th scope="row">D. Fonds de carte</th>
+              <td>À chaque affichage d’une carte, votre navigateur demande des tuiles à OpenStreetMap : adresse IP, informations techniques du navigateur, et numéros de tuiles qui indiquent la zone affichée (donc, indirectement, un lieu approximatif).</td>
+              <td>Afficher la carte. Nécessite une connexion Internet.</td>
+              <td>Fondation OpenStreetMap, responsable de ses propres traitements (<a href="https://wiki.osmfoundation.org/wiki/Privacy_Policy">politique de confidentialité</a>). L’éditeur ne reçoit pas ces requêtes.</td>
+              <td>Selon OpenStreetMap.</td>
+            </tr>
+            <tr>
+              <th scope="row">E. Hébergement du site</th>
+              <td>Adresse IP et données techniques de la requête, lors du chargement du site.</td>
+              <td>Servir les pages et la sécurité du service.</td>
+              <td>Cloudflare, Inc. L’éditeur n’a activé ni journaux applicatifs, ni statistiques d’audience (Web Analytics), ni export de journaux. Cloudflare traite néanmoins les requêtes pour servir et sécuriser le site, selon sa propre politique de confidentialité.</td>
+              <td>Selon Cloudflare.</td>
+            </tr>
+            <tr>
+              <th scope="row">F. Connexion Google</th>
+              <td>Fenêtre de connexion de Google : identifiants saisis chez Google, jamais transmis à l’éditeur.</td>
+              <td>Vous connecter, uniquement quand vous cliquez sur « Se connecter avec Google ».</td>
+              <td>Google, responsable de ses propres traitements.</td>
+              <td>Selon Google.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>L’éditeur ne vend aucune donnée, n’affiche aucune publicité et n’utilise aucun outil de statistiques ni de suivi publicitaire.</p>
+
+      <h3>Transferts hors de l’Union européenne</h3>
+      <p>Si vous vous connectez avec Google, <strong>Firebase Authentication traite les données d’authentification exclusivement aux États-Unis</strong>. La base Firestore, qui contient vos régates, est située en multi-région Europe (eur3) ; cela n’exclut pas tout traitement hors de l’Union européenne par Google ou ses sous-traitants. Google LLC déclare être certifiée au titre du <a href="https://www.dataprivacyframework.gov/">cadre de protection des données UE–États-Unis</a> (Data Privacy Framework), et les traitements réalisés pour l’éditeur sont encadrés par l’<a href="https://cloud.google.com/terms/data-processing-addendum">avenant Google Cloud relatif au traitement des données</a>. Plus d’informations : <a href="https://firebase.google.com/support/privacy">confidentialité et sécurité dans Firebase</a>.</p>
+      <p>Cloudflare est une société établie aux États-Unis ; les conditions de ses éventuels transferts figurent dans sa <a href="https://www.cloudflare.com/fr-fr/privacypolicy/">politique de confidentialité</a>.</p>
+
+      <h2>4. Stockage sur votre appareil, cookies et traceurs</h2>
+      <p>FoilRace Lab ne dépose aucun cookie de mesure d’audience ni de publicité. Il utilise le stockage de votre navigateur uniquement pour fournir ce que vous demandez :</p>
+      <div class="table-wrap">
+        <table>
+          <caption>Mécanismes de stockage</caption>
+          <thead><tr><th scope="col">Mécanisme</th><th scope="col">Contenu</th><th scope="col">Finalité</th><th scope="col">Durée</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">IndexedDB « foilrace-lab »</th><td>Régates, GPX d’origine, analyses, état de synchronisation, identifiant d’appareil, préférences.</td><td>Fonctionnement et enregistrement automatique de l’application.</td><td>Jusqu’à suppression par vous.</td></tr>
+            <tr><th scope="row">IndexedDB du SDK Firebase : « firebaseLocalStorageDb », « firestore/[DEFAULT]/foilrace-lab/main » et « firebase-heartbeat-database »</th><td>Session de connexion ; copie locale et état de synchronisation des données du compte ; informations techniques sur l’utilisation du SDK.</td><td>Rester connecté, synchroniser et consulter vos régates, assurer le fonctionnement du SDK. « firebaseLocalStorageDb » et « firebase-heartbeat-database » peuvent être créées dès l’ouverture de l’application, même sans connexion ; la base « firestore/… » a été constatée après connexion.</td><td>La session prend fin à la déconnexion. Les autres données peuvent rester dans le navigateur jusqu’à l’effacement des données du site.</td></tr>
+            <tr><th scope="row">Local Storage : clés commençant par « firestore_ »</th><td>Identifiants et état techniques de la synchronisation Firestore (onglets ouverts, état de connexion, suivi des requêtes).</td><td>Coordonner la synchronisation, notamment entre les onglets. Constaté après connexion avec Google.</td><td>Variable selon l’entrée ; au plus tard jusqu’à l’effacement des données du site.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Ces mécanismes sont strictement nécessaires au service que vous demandez : ils ne requièrent pas de consentement préalable, c’est pourquoi aucun bandeau de cookies n’est affiché. Les services tiers appelés par votre navigateur (Google lors de la connexion, OpenStreetMap, Open-Meteo) appliquent leurs propres règles.
+      </p>
+      <p><strong>Effacer vos données locales :</strong> supprimez les régates depuis « Mes régates », ou effacez les données du site dans votre navigateur. Cela supprime les régates enregistrées uniquement sur cet appareil : conservez vos fichiers GPX d’origine. Une déconnexion ne supprime pas la copie locale de vos régates.</p>
+
+      <h2>5. Exports et partage de fichiers</h2>
+      <p>
+        Les exports GPX, CSV, JSON et PDF contiennent vos coordonnées, horodatages, noms et notes. L’export de compte contient en plus votre nom, votre e-mail et votre identifiant. Ces fichiers sont créés sur votre appareil : ce que vous en faites (partage, publication) relève de votre responsabilité. Les traces d’autres personnes ne doivent pas être importées ou partagées sans leur accord.
+      </p>
+
+      <h2>6. Vos droits</h2>
+      <p>Vous disposez des droits d’accès, de rectification, d’effacement, de limitation, d’opposition et de portabilité, dans les conditions du RGPD.</p>
+      <ul>
+        <li><strong>Accès et portabilité :</strong> « Mon compte » > « Exporter mes données » fournit un fichier JSON de votre espace cloud.</li>
+        <li><strong>Effacement :</strong> « Mon compte » > « Supprimer mon compte et mes données » efface vos données cloud et votre compte ; la suppression d’une régate efface son contenu cloud. Les copies présentes sur vos appareils sont à supprimer vous-même (section 4).</li>
+        <li><strong>Autres demandes :</strong> écrivez à <a href="mailto:foilrace.lab@gmail.com">foilrace.lab@gmail.com</a>. Une réponse est apportée dans un délai d’un mois. Une pièce justificative peut être demandée en cas de doute sur votre identité.</li>
+        <li><strong>Réclamation :</strong> vous pouvez saisir la <a href="https://www.cnil.fr/fr/plaintes">CNIL</a>.</li>
+      </ul>
+      <p>Pour exercer vos droits auprès de Google, d’Open-Meteo, d’OpenStreetMap ou de Cloudflare à propos de leurs propres traitements, adressez-vous directement à eux.</p>
+
+      <h2>7. Sécurité</h2>
+      <p>Les échanges avec les services cloud passent par des connexions chiffrées (HTTPS). Les règles de sécurité de la base Firestore n’autorisent chaque compte à lire et modifier que son propre espace. Les données importées sont contrôlées (format, taille, contenu) avant enregistrement. Aucune sécurité n’est absolue : conservez vos fichiers d’origine.</p>
+
+      <h2>8. Mineurs</h2>
+      <p>Sans compte, l’application s’utilise localement sans transmettre vos données à l’éditeur. La connexion Google et la sauvegarde cloud d’une personne de moins de 18 ans nécessitent l’accord d’un parent ou représentant légal. Si vous êtes parent et constatez qu’un mineur a créé un compte sans votre accord, écrivez à <a href="mailto:foilrace.lab@gmail.com">foilrace.lab@gmail.com</a> pour demander la suppression de ses données.</p>
+
+      <h2>9. Évolutions</h2>
+      <p>Cette politique peut évoluer, notamment si le service change (nouvelle fonctionnalité, publicité, offre payante). La date de mise à jour figure en haut de la page.</p>
+    </main>
+    <footer class="site">
+      <ul>
+        <li><a href="/">Application</a></li>
+        <li><a href="/mentions-legales.html">Mentions légales</a></li>
+        <li><a href="/confidentialite.html" aria-current="page">Confidentialité</a></li>
+        <li><a href="/cgu.html">Conditions d’utilisation</a></li>
+        <li><a href="mailto:foilrace.lab@gmail.com">Contact</a></li>
+      </ul>
+    </footer>
+  </body>
+</html>

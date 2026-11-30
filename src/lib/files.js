@@ -8,6 +8,9 @@ export function downloadBlob(content, fileName, type) {
   setTimeout(() => URL.revokeObjectURL(url), 10000)
 }
 
+// Rappel affiché après chaque export : une trace GPS est une donnée personnelle.
+export const PRIVACY_NOTE = 'Ce fichier contient vos positions et horodatages : partagez-le avec prudence.'
+
 export const EXPORTS = {
   gpx: { label: 'GPX', type: 'application/gpx+xml', extension: 'gpx' },
   csv: { label: 'CSV', type: 'text/csv;charset=utf-8', extension: 'csv' },

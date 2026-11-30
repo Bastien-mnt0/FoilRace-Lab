@@ -6,7 +6,9 @@ import { computeRecords } from './summary.js'
 import { hashString } from './codec.js'
 import { loadLibrary } from './library.js'
 import { attachSettings, loadSettings } from './settings.js'
-import { local } from './local.js'
+import { createLocal, local } from './local.js'
+import { GUEST, deleteScope, scopeExists } from '../db.js'
+import { copyScope, enterAccount, forgetGuestChoice, leaveAccount, markPurge, purgeAccountData, unmarkPurge } from '../session.js'
 import { subscribeChanges } from '../storage.js'
 import { toGpx } from '../exporters.js'
 import { notify } from '../notify.js'
@@ -22,6 +24,7 @@ const INITIAL = {
   lastSyncAt: null,
   error: null,
   progress: null,
+  leaving: false, // déconnexion en cours (vérification de la sauvegarde, puis nettoyage de l'appareil)
   migration: { phase: 'idle', candidates: 0, progress: null, report: null },
 }
 let state = INITIAL
@@ -40,14 +43,18 @@ const setMigration = (patch) => setState({ migration: { ...state.migration, ...p
 let engine = null
 let remote = null
 let activeUser = null
+let accountLocal = null // stockage lié à l'espace du compte actif : le moteur n'écrit jamais ailleurs
+const guestSource = createLocal(GUEST) // espace « sans compte » : source de la migration volontaire
 let cleanup = []
 let recordsTimer = 0
+let migrationChecked = false
 
 async function deviceId() {
-  let id = await local.kvGet('deviceId')
+  const store = accountLocal ?? local
+  let id = await store.kvGet('deviceId')
   if (!id) {
     id = crypto.randomUUID()
-    await local.kvSet('deviceId', id)
+    await store.kvSet('deviceId', id)
   }
   return id
 }
@@ -59,22 +66,36 @@ const pendingCount = async (uid) =>
 
 async function start(user) {
   activeUser = user
+  migrationChecked = false
+  accountLocal = createLocal(user.uid)
   setState({ ...INITIAL, status: 'starting' })
   const id = await deviceId()
   remote = (await import('./remote.js')).createRemote(user.uid)
 
-  engine = createSyncEngine({
-    local,
+  let instance
+  engine = instance = createSyncEngine({
+    local: accountLocal,
     remote,
     uid: user.uid,
     deviceId: id,
     makeGpx: toGpx,
+    adoptLocal: true,
     onChange: (sync) => {
+      if (engine !== instance) return // moteur arrêté : ses derniers événements sont ignorés
       const { status, pending, lastSyncAt, error, progress } = sync
       setState({ status, pending, lastSyncAt, error, progress })
-      if (status === 'synced') scheduleRecords()
+      if (status === 'synced') {
+        scheduleRecords()
+        // La proposition de migration attend la première synchronisation réussie : on sait alors ce que le compte
+        // contient déjà (pas de proposition pour des régates déjà dans le cloud).
+        if (!migrationChecked) {
+          migrationChecked = true
+          refreshMigration().catch(() => {})
+        }
+      }
     },
     onEvent: (event) => {
+      if (engine !== instance) return
       if (event.type === 'conflict') {
         notify(`« ${event.name} » a été modifiée sur deux appareils : les deux versions sont conservées.`, 'success', 9000)
       }
@@ -101,17 +122,17 @@ async function start(user) {
   remote.ensureProfile(user).catch(() => {})
   attachSettings(remote)
   engine.start()
-  await refreshMigration()
 }
 
 async function stop() {
-  engine?.stop()
+  const stopping = engine?.stop()
   cleanup.forEach((fn) => fn())
   cleanup = []
   clearTimeout(recordsTimer)
   attachSettings(null)
-  engine = remote = activeUser = null
-  setState({ ...INITIAL, status: cloudConfigured ? 'signed-out' : 'disabled' })
+  engine = remote = activeUser = accountLocal = null
+  setState({ ...INITIAL, leaving: state.leaving, status: cloudConfigured ? 'signed-out' : 'disabled' })
+  await stopping
 }
 
 // ---------- Changements locaux ----------
@@ -140,26 +161,32 @@ export async function notifyAnalysisReady(id) {
 
 export const syncNow = () => engine?.syncNow()
 
-// ---------- Migration ----------
+// ---------- Migration volontaire (espace sans compte -> compte) ----------
+
+async function countCandidates() {
+  if (!activeUser || !engine || !(await scopeExists(GUEST))) return 0
+  return (await findCandidates(guestSource, accountLocal, activeUser.uid, await engine.remoteIds())).length
+}
 
 export async function refreshMigration() {
   if (!activeUser) return
-  const [candidates, saved] = await Promise.all([findCandidates(local, activeUser.uid), getMigration(local, activeUser.uid)])
+  const [candidates, saved] = await Promise.all([countCandidates(), getMigration(guestSource, activeUser.uid)])
   if (['running', 'finished', 'partial'].includes(state.migration.phase)) return
   const phase =
-    candidates.length === 0 ? (saved.status === 'done' ? 'done' : 'idle')
+    candidates === 0 ? (saved.status === 'done' ? 'done' : 'idle')
     : saved.status === 'declined' ? 'declined'
     : saved.status === 'interrupted' || saved.status === 'running' ? 'interrupted'
     : 'proposed'
-  setMigration({ phase, candidates: candidates.length })
+  setMigration({ phase, candidates })
 }
 
 export async function startMigration() {
-  if (!engine || state.migration.phase === 'running') return
+  if (!engine || state.migration.phase === 'running' || state.leaving) return
   setMigration({ phase: 'running', progress: { done: 0, total: state.migration.candidates, name: '' }, report: null })
   try {
     const report = await runMigration({
-      local,
+      source: guestSource,
+      local: accountLocal,
       engine,
       uid: activeUser.uid,
       deviceId: await deviceId(),
@@ -176,7 +203,7 @@ export async function startMigration() {
 
 export async function postponeMigration() {
   if (!activeUser) return
-  await declineMigration(local, activeUser.uid)
+  await declineMigration(guestSource, activeUser.uid)
   setMigration({ phase: 'declined' })
 }
 
@@ -222,36 +249,108 @@ export async function exportAccountData() {
   return buildAccountExport({ local, remote, user: activeUser })
 }
 
-// Suppression définitive : données cloud, puis compte. Les copies locales restent sur l'appareil.
+// Suppression définitive : données cloud, puis compte. Les copies déjà présentes sur l'appareil ne sont pas perdues :
+// le compte n'existant plus, elles passent dans l'espace « sans compte » de cet appareil.
 export async function deleteAccount() {
   if (!remote || !activeUser) throw new Error('Connectez-vous pour supprimer votre compte.')
   const uid = activeUser.uid
   await reauthenticate()
-  engine.stop()
+  await engine.stop()
   await remote.purgeAll()
   await deleteAuthUser()
-  for (const meta of await local.listMeta()) if (meta.uid === uid) await local.delMeta(meta.id)
-  for (const key of [`lastSyncAt:${uid}`, `migration:${uid}`, `recordsHash:${uid}`]) await local.kvDelete(key)
+  await copyScope(uid, GUEST)
+  await deleteScope(uid)
+  for (const key of [`migration:${uid}`, `imported:${uid}`]) await guestSource.kvDelete(key)
+  unmarkPurge(uid)
 }
 
-export const signOut = () => signOutUser()
+// ---------- Déconnexion ----------
+
+const withTimeout = (promise, ms) =>
+  Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error('Délai dépassé.'), { kind: 'network' })), ms))])
+
+// Vérifie que tout ce qui est sur l'appareil est bien dans le cloud : envoi des modifications en attente, puis relecture
+// auprès du serveur. Aucune suppression locale n'est permise tant que cette vérification n'a pas réussi.
+async function confirmSaved() {
+  if (!engine) return { ok: false, reason: 'not-ready', count: 0 }
+  try {
+    await withTimeout(engine.syncNow(), 60_000)
+    const check = await withTimeout(engine.verifyCloud(), 30_000)
+    return check.ok ? { ok: true } : { ok: false, reason: 'unsynced', count: check.unsaved.length }
+  } catch (error) {
+    return { ok: false, reason: error.kind === 'network' ? 'offline' : 'error', count: 0 }
+  }
+}
+
+/*
+  Déconnexion. Renvoie { ok: true } une fois terminée, ou { ok: false, reason, count } si la sauvegarde cloud n'a pas
+  pu être confirmée : rien n'a alors été supprimé et l'utilisateur reste connecté. `force: true` (choix explicite de
+  l'utilisateur) déconnecte quand même et supprime aussi les modifications non sauvegardées.
+
+  Étapes : 1. confirmer la sauvegarde cloud  2. marquer le nettoyage à faire (repris au démarrage suivant s'il est
+  interrompu)  3. arrêter la synchronisation  4. fermer la session Google  5. supprimer les données du compte sur
+  l'appareil (base locale, caches)  6. retour à la page de connexion. Les données cloud ne sont jamais touchées.
+*/
+export async function signOut({ force = false } = {}) {
+  if (state.leaving) return { ok: false, reason: 'busy', count: 0 }
+  const user = activeUser ?? getAuthState().user
+  if (!user) return { ok: true }
+  setState({ leaving: true })
+  try {
+    if (!force) {
+      const check = await confirmSaved()
+      if (!check.ok) return check
+    }
+    markPurge(user.uid)
+    const restart = activeUser
+    await stop()
+    try {
+      await signOutUser()
+    } catch {
+      unmarkPurge(user.uid)
+      if (restart) await start(restart) // la session n'a pas pu être fermée : on reprend là où on était
+      return { ok: false, reason: 'signout-failed', count: 0 }
+    }
+    forgetGuestChoice()
+    await leaveAccount()
+    await loadSettings()
+    await purgeAccountData(user.uid)
+    window.location.hash = '#/'
+    return { ok: true }
+  } finally {
+    setState({ leaving: false })
+  }
+}
 
 // ---------- Démarrage ----------
 
 let booted = false
+let queue = Promise.resolve()
+
+// Applique l'état d'authentification : choix de l'espace local (sans compte ou compte), puis démarrage / arrêt de la
+// synchronisation. Les changements sont traités l'un après l'autre : l'espace ne change jamais pendant un démarrage.
+async function applyAuth() {
+  const auth = getAuthState()
+  if (auth.status === 'signed-in') {
+    if (auth.user.uid === activeUser?.uid) return
+    if (activeUser) await stop()
+    await enterAccount(auth.user.uid)
+    await loadSettings()
+    await start(auth.user)
+  } else if (auth.status === 'signed-out') {
+    if (activeUser) await stop() // session expirée ou révoquée : les données du compte restent sur l'appareil
+    await leaveAccount()
+    await loadSettings()
+  }
+}
+
 export function bootCloud() {
   if (booted || !cloudConfigured) return
   booted = true
   loadSettings()
   subscribeChanges(onLocalChange)
-  subscribeAuth(async () => {
-    const auth = getAuthState()
-    if (auth.status === 'signed-in' && auth.user.uid !== activeUser?.uid) {
-      if (activeUser) await stop()
-      await start(auth.user)
-    } else if (auth.status === 'signed-out' && activeUser) {
-      await stop()
-    }
+  subscribeAuth(() => {
+    queue = queue.then(applyAuth).catch(() => {})
   })
   initAuth()
 }
