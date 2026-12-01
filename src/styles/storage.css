@@ -91,11 +91,60 @@
     bottom: calc(env(safe-area-inset-bottom, 0px) + 88px);
   }
 }
+/* Libellés des actions : visibles seulement dans l'historique sur mobile. */
+.action-label {
+  display: none;
+}
 @media (max-width: 720px) {
+  /* Historique : la ligne passe sur deux niveaux. En haut, la régate (nom lisible sur deux lignes) ;
+     en dessous, quatre actions pleine largeur, avec libellé et cible tactile de 48 px. */
+  .race-row {
+    grid-template-columns: 56px minmax(0, 1fr);
+    grid-template-areas:
+      'preview info'
+      'actions actions';
+    row-gap: 10px;
+    padding: 14px 14px 10px;
+  }
+  .race-row > .preview {
+    grid-area: preview;
+  }
+  .race-row > div:not(.race-actions) {
+    grid-area: info;
+    min-width: 0;
+  }
+  .race-row h3 {
+    display: -webkit-box;
+    overflow: hidden;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
   .race-row .race-actions {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    max-width: 84px;
+    grid-area: actions;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    padding-top: 10px;
+    border-top: 1px solid var(--hairline);
+  }
+  .race-row .race-actions .icon-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+    min-height: 52px;
+    height: auto;
+    border-radius: 12px;
+  }
+  .race-row .race-actions .action-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.1;
   }
 }
 
