@@ -126,8 +126,10 @@ body::before {
   main {
     padding: 20px 16px 24px;
   }
-  .site-footer {
-    padding-bottom: 112px;
+  /* Réserve la place de la barre flottante (54 px + marges) : sinon elle recouvre le texte du pied de page.
+     Le sélecteur est plus précis que la règle de base, définie plus bas. */
+  footer.site-footer {
+    padding-bottom: calc(110px + env(safe-area-inset-bottom));
   }
 }
 
