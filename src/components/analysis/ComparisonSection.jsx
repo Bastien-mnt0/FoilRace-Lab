@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import TrendChart from '../charts/TrendChart.jsx'
 import { Confidence, Empty } from './shared.jsx'
-import { listRaces } from '../../lib/storage.js'
-import { upgradeRace } from '../../lib/race.js'
+import { listRaceHeads } from '../../lib/storage.js'
+import { useLoadedRaces } from '../../hooks/useLoadedRaces.js'
 import { analyzeRace } from '../../lib/raceAnalysis.js'
 import { METRICS, dispersion, raceMetrics, trend } from '../../lib/progress.js'
 import { formatDate, formatDelta, formatNumber, formatPercent } from '../../lib/format.js'
@@ -15,11 +15,12 @@ export default function ComparisonSection({ race, result }) {
   const [picked, setPicked] = useState([])
   const [metricKey, setMetricKey] = useState('averageSpeed')
   const cache = useRef(new Map())
+  const { loaded, pending, failed } = useLoadedRaces(picked)
 
   useEffect(() => {
     let active = true
-    listRaces()
-      .then((found) => active && setOthers(found.map(upgradeRace).filter((item) => item.id !== race.id)))
+    listRaceHeads()
+      .then((found) => active && setOthers(found.filter((item) => item.id !== race.id)))
       .catch(() => {
         if (active) {
           setOthers([])
@@ -34,9 +35,10 @@ export default function ComparisonSection({ race, result }) {
   const current = useMemo(() => ({ race, metrics: raceMetrics(result, race) }), [race, result])
 
   const entries = useMemo(() => {
-    const chosen = (others ?? [])
-      .filter((item) => picked.includes(item.id))
-      .map((item) => {
+    const chosen = picked
+      .filter((id) => loaded.has(id))
+      .map((id) => {
+        const item = loaded.get(id)
         const key = `${item.id}:${item.date}:${item.marks.length}:${item.wind}:${item.windSource}:${item.startTime}`
         if (!cache.current.has(key)) {
           cache.current.set(key, { race: item, metrics: raceMetrics(analyzeRace(item), item) })
@@ -44,7 +46,7 @@ export default function ComparisonSection({ race, result }) {
         return cache.current.get(key)
       })
     return [current, ...chosen].sort((a, b) => a.race.date - b.race.date)
-  }, [current, others, picked])
+  }, [current, loaded, picked])
 
   const toggle = (id) =>
     setPicked((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]))
@@ -75,6 +77,8 @@ export default function ComparisonSection({ race, result }) {
         </p>
         {error && <p className="alert">{error}</p>}
         {others === null && <p className="muted">Chargement…</p>}
+        {failed && <p className="alert">Une régate n’a pas pu être lue.</p>}
+        {pending > 0 && <p className="muted" role="status">Lecture de {pending} régate(s)…</p>}
         {others && others.length === 0 && !error && (
           <Empty>Importez au moins une autre régate pour comparer et suivre votre progression.</Empty>
         )}

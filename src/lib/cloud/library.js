@@ -1,4 +1,4 @@
-import { listRaces } from '../storage.js'
+import { listRaceHeads } from '../storage.js'
 import { local } from './local.js'
 
 // Une régate est visible si elle n'appartient à aucun compte (créée hors connexion)
@@ -12,9 +12,9 @@ export function syncStatus(meta) {
   return 'synced'
 }
 
-// Éléments légers de la bibliothèque : ni points ni analyses complètes.
+// Éléments légers de la bibliothèque : ni points ni analyses complètes (résumés lus dans l'index « heads »).
 export async function loadLibrary(uid) {
-  const [races, metas, summaries] = await Promise.all([listRaces(), local.listMeta(), local.listSummaries()])
+  const [races, metas, summaries] = await Promise.all([listRaceHeads(), local.listMeta(), local.listSummaries()])
   const metaById = new Map(metas.map((meta) => [meta.id, meta]))
   const summaryById = new Map(summaries.map((entry) => [entry.id, entry.summary]))
   return races
@@ -28,7 +28,7 @@ export async function loadLibrary(uid) {
         fileName: race.fileName,
         overview: race.overview,
         preview: race.preview,
-        marks: race.marks.length,
+        marks: race.marks,
         summary: summaryById.get(race.id) ?? null,
         sync: syncStatus(meta),
         syncError: meta?.error ?? null,

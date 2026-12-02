@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import CompareMap, { trackParts } from '../components/CompareMap.jsx'
 import CompareTables from '../components/CompareTables.jsx'
 import CompareMarks from '../components/CompareMarks.jsx'
-import { listRaces } from '../lib/storage.js'
-import { upgradeRace } from '../lib/race.js'
+import { listRaceHeads } from '../lib/storage.js'
+import { useLoadedRaces } from '../hooks/useLoadedRaces.js'
 import { analyzeRace } from '../lib/raceAnalysis.js'
 import { trajectoriesAround } from '../lib/trajectories.js'
 import { formatDate, formatTime } from '../lib/format.js'
@@ -17,21 +17,29 @@ export default function Compare() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    listRaces()
-      .then((found) => setRaces(found.map(upgradeRace)))
+    listRaceHeads()
+      .then(setRaces)
       .catch(() => {
         setRaces([])
         setError('Le stockage local du navigateur est indisponible.')
       })
   }, [])
 
+  // Les traces ne sont lues que pour les régates cochées, et chaque analyse n'est calculée qu'une fois.
+  const { loaded, pending, failed } = useLoadedRaces(selected)
+  const results = useRef(new WeakMap())
+  const ready = selected.filter((id) => loaded.has(id)).join()
   const analyses = useMemo(
     () =>
-      selected.map((id) => {
-        const race = races.find((item) => item.id === id)
-        return { id, race, result: analyzeRace(race) }
-      }),
-    [selected, races],
+      selected
+        .filter((id) => loaded.has(id))
+        .map((id) => {
+          const race = loaded.get(id)
+          if (!results.current.has(race)) results.current.set(race, analyzeRace(race))
+          return { id, race, result: results.current.get(race) }
+        }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [selected, ready],
   )
 
   const markOptions = analyses.flatMap(({ race }) =>
@@ -70,6 +78,8 @@ export default function Compare() {
         </div>
       </header>
       {error && <p className="alert">{error}</p>}
+      {failed && <p className="alert">Une régate n’a pas pu être lue.</p>}
+      {pending > 0 && <p className="muted" role="status">Lecture de {pending} régate(s)…</p>}
       {races === null && <p className="muted">Chargement…</p>}
       {races && races.length < 2 && (
         <div className="empty">

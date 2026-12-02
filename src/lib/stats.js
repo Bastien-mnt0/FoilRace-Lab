@@ -1,5 +1,5 @@
 import { bearing, distance, signedAngle, velocityToward } from './geo.js'
-import { indexAt, positionAt } from './track.js'
+import { indexAt, windowMeter } from './track.js'
 import { currentAt, hasWind, throughWater, windAt } from './conditions.js'
 
 export const MOVING_SPEED = 1
@@ -22,20 +22,22 @@ function forEachInterval(samples, from, to, visit) {
 
 export function bestAverageSpeed(samples, from, to, windowMs) {
   let best = null
-  const consider = (start) => {
+  const consider = (start, measure) => {
     const end = start + windowMs
     if (start < from || end > to) return
-    const a = positionAt(samples, start)
-    const b = positionAt(samples, end)
-    if (a.part !== b.part || a.gap || b.gap) return
-    const speed = (b.dist - a.dist) / (windowMs / 1000)
+    const covered = measure(start, end)
+    if (covered === null) return
+    const speed = covered / (windowMs / 1000)
     if (best === null || speed > best) best = speed
   }
-  consider(from)
-  consider(to - windowMs)
+  // Un compteur par suite d'instants croissants : chaque point n'est parcouru qu'une fois.
+  consider(from, windowMeter(samples))
+  consider(to - windowMs, windowMeter(samples))
+  const forward = windowMeter(samples)
+  const backward = windowMeter(samples)
   for (const sample of samples) {
-    consider(sample.t)
-    consider(sample.t - windowMs)
+    consider(sample.t, forward)
+    consider(sample.t - windowMs, backward)
   }
   return best
 }

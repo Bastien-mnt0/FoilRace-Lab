@@ -1,11 +1,7 @@
+import { lazy, Suspense, useEffect } from 'react'
 import Dashboard from './pages/Dashboard.jsx'
-import Analysis from './pages/Analysis.jsx'
-import Compare from './pages/Compare.jsx'
-import Library from './pages/Library.jsx'
-import Account from './pages/Account.jsx'
 import AccountMenu from './components/cloud/AccountMenu.jsx'
 import MigrationDialog from './components/cloud/MigrationDialog.jsx'
-import { useEffect } from 'react'
 import { bootCloud } from './lib/cloud/manager.js'
 import { cloudConfigured } from './lib/cloud/config.js'
 import Icon from './components/ui/Icon.jsx'
@@ -15,6 +11,21 @@ import { useHashRoute } from './hooks/useHashRoute.js'
 import { useSession } from './hooks/useSession.js'
 import LoginPage from './components/cloud/LoginPage.jsx'
 import LocalBadge from './components/cloud/LocalBadge.jsx'
+import { AnalysisSkeleton, CompareSkeleton, DashboardSkeleton, LibrarySkeleton, NavSkeleton, PageSkeleton } from './components/ui/Skeleton.jsx'
+import { isGuestDevice, isReturningUser } from './lib/session.js'
+
+// Pages secondaires chargées à la demande : l'accueil s'affiche sans télécharger Leaflet, les analyses ni les graphiques.
+const loadAnalysis = () => import('./pages/Analysis.jsx')
+const loadCompare = () => import('./pages/Compare.jsx')
+const loadLibrary = () => import('./pages/Library.jsx')
+const loadAccount = () => import('./pages/Account.jsx')
+const Analysis = lazy(loadAnalysis)
+const Compare = lazy(loadCompare)
+const Library = lazy(loadLibrary)
+const Account = lazy(loadAccount)
+
+// Une fois l'application affichée, les pages les plus probables sont préchargées pendant les temps morts.
+const whenIdle = (task) => ('requestIdleCallback' in window ? requestIdleCallback(task, { timeout: 4000 }) : setTimeout(task, 1500))
 
 export default function App() {
   const route = useHashRoute()
@@ -25,15 +36,47 @@ export default function App() {
     bootCloud()
   }, [])
 
+  const interactive = phase === 'guest' || phase === 'account'
+  useEffect(() => {
+    if (!interactive) return undefined
+    const handle = whenIdle(() => {
+      loadAnalysis().catch(() => {})
+      loadLibrary().catch(() => {})
+      loadCompare().catch(() => {})
+    })
+    return () => ('cancelIdleCallback' in window ? cancelIdleCallback(handle) : clearTimeout(handle))
+  }, [interactive])
+
   const comparing = route === '#/compare'
   const library = route === '#/library'
   const account = route === '#/account'
   const home = !comparing && !library && !account
   let page = <Dashboard />
-  if (raceId) page = <Analysis key={raceId} id={raceId} />
-  else if (comparing) page = <Compare />
-  else if (library) page = <Library />
-  else if (account) page = <Account />
+  if (raceId) {
+    page = (
+      <Suspense fallback={<AnalysisSkeleton />}>
+        <Analysis key={raceId} id={raceId} />
+      </Suspense>
+    )
+  } else if (comparing) {
+    page = (
+      <Suspense fallback={<CompareSkeleton />}>
+        <Compare />
+      </Suspense>
+    )
+  } else if (library) {
+    page = (
+      <Suspense fallback={<LibrarySkeleton />}>
+        <Library />
+      </Suspense>
+    )
+  } else if (account) {
+    page = (
+      <Suspense fallback={<PageSkeleton label="Chargement du compte" />}>
+        <Account />
+      </Suspense>
+    )
+  }
 
   const footer = (
     <footer className="site-footer">
@@ -50,7 +93,29 @@ export default function App() {
   )
 
   // Page de connexion : rien de l'application (ni régates, ni navigation) n'est montré avant le choix du mode.
-  if (phase === 'booting') return <div className="boot" role="status" aria-label="Chargement" />
+  if (phase === 'booting') {
+    // Vérification de la session en cours. Si l'appareil a déjà servi à se connecter, l'écran a déjà la forme du
+    // tableau de bord ; sinon (première visite), rien n'est dessiné qui puisse être démenti par la page de connexion.
+    if (!isReturningUser()) return <div className="boot" role="status" aria-label="Chargement" />
+    return (
+      <div className="boot-shell">
+        <header className="topbar">
+          <a className="brand" href="#/" aria-label="FoilRace Lab, accueil">
+            <img src="/logo.png" alt="" width="30" height="30" />
+            <span>
+              FoilRace <b>Lab</b>
+            </span>
+          </a>
+          <NavSkeleton guest={isGuestDevice()} />
+        </header>
+        <main id="contenu">
+          <div className="page">
+            <DashboardSkeleton label="Vérification de votre session" />
+          </div>
+        </main>
+      </div>
+    )
+  }
   if (phase === 'gate') {
     return (
       <>

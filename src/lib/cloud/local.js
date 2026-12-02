@@ -1,5 +1,5 @@
 import { dbAll, dbClear, dbDelete, dbGet, dbKeys, dbPut, getScope, inScope } from '../db.js'
-import { deleteRace, saveRace } from '../storage.js'
+import { deleteRace, raceHead, saveRace } from '../storage.js'
 
 // Adaptateur « stockage local » du moteur de synchronisation (IndexedDB).
 // createLocal(espace) : adaptateur lié à un espace précis (le moteur d'un compte ne peut jamais écrire ailleurs,
@@ -13,10 +13,15 @@ export function createLocal(name = null) {
   return {
     listRaceIds: () => db.keys('races'),
     getRace: (id) => db.get('races', id),
-    saveRaceSilent: (race) => (active() ? saveRace(race, { silent: true }) : db.put('races', race)),
+    saveRaceSilent: (race) => (active()
+      ? saveRace(race, { silent: true })
+      : db.transact(['races', 'heads'], 'readwrite', (stores) => {
+          stores.races.put(race)
+          stores.heads.put(raceHead(race))
+        })),
     deleteRaceSilent: async (id) => {
       if (active()) return deleteRace(id, { silent: true })
-      await Promise.all(['races', 'sources', 'analyses', 'summaries'].map((store) => db.delete(store, id)))
+      await Promise.all(['races', 'heads', 'sources', 'analyses', 'summaries'].map((store) => db.delete(store, id)))
     },
     listMeta: () => db.all('syncmeta'),
     getMeta: (id) => db.get('syncmeta', id),

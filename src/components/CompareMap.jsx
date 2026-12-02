@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
 import MapTools from './ui/MapTools.jsx'
 import { splitParts } from '../lib/track.js'
 import { isTouchDevice, watchMapSize } from '../lib/mapResize.js'

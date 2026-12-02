@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ImportZone from '../components/ImportZone.jsx'
 import Stat from '../components/Stat.jsx'
 import TracePreview from '../components/TracePreview.jsx'
 import DemoRace from '../components/DemoRace.jsx'
 import Icon from '../components/ui/Icon.jsx'
+import { DashboardSkeleton } from '../components/ui/Skeleton.jsx'
 import RaceActions from '../components/RaceActions.jsx'
 import CloudBanner from '../components/cloud/CloudBanner.jsx'
 import { useAuth } from '../hooks/useCloud.js'
@@ -12,8 +13,9 @@ import { local } from '../lib/cloud/local.js'
 import { cloudConfigured } from '../lib/cloud/config.js'
 import { exportRace, PRIVACY_NOTE } from '../lib/files.js'
 import { notify } from '../lib/notify.js'
-import { duplicateRace, readGpxFile } from '../lib/race.js'
-import { deleteRace, getRace, listRaces, saveRace, subscribeChanges } from '../lib/storage.js'
+import { duplicateRace } from '../lib/race.js'
+import { importGpx } from '../lib/importer.js'
+import { deleteRace, getRace, listRaceHeads, saveRace, subscribeChanges } from '../lib/storage.js'
 import { loadDemo } from '../lib/demo.js'
 import { askConfirm, askText } from '../lib/dialog.js'
 import {
@@ -24,18 +26,32 @@ import {
   formatSpeed,
 } from '../lib/format.js'
 
+const IMPORT_PHASES = {
+  read: 'Lecture du fichier…',
+  parse: 'Analyse de la trace',
+  stats: 'Calcul des statistiques…',
+}
+
 export default function Dashboard() {
   const [races, setRaces] = useState(null)
   const [errors, setErrors] = useState([])
   const [busy, setBusy] = useState(false)
   const [demo, setDemo] = useState(null)
+  const [progress, setProgress] = useState(null) // import en cours : { name, index, total, phase, value }
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
 
   const { user } = useAuth()
   const uid = user?.uid ?? null
 
   // Les régates d'un autre compte, restées en cache sur cet appareil, ne sont pas affichées.
   const refresh = () =>
-    Promise.all([listRaces(), local.listMeta()])
+    Promise.all([listRaceHeads(), local.listMeta()])
       .then(([all, metas]) => {
         const byId = new Map(metas.map((meta) => [meta.id, meta]))
         setRaces(all.filter((race) => isVisible(byId.get(race.id), uid)))
@@ -50,9 +66,11 @@ export default function Dashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid])
 
+  // L'exemple ne s'affiche que sur l'écran vide : inutile de le télécharger quand des régates existent.
+  const noRaces = races?.length === 0
   useEffect(() => {
-    loadDemo().then(setDemo)
-  }, [])
+    if (noRaces) loadDemo().then(setDemo)
+  }, [noRaces])
 
   // Régates arrivées d'un autre appareil (synchronisation) ou d'un autre onglet
   useEffect(() => {
@@ -108,7 +126,8 @@ export default function Dashboard() {
     const failures = []
     const imported = []
     let restored = 0
-    for (const file of files) {
+    for (const [index, file] of files.entries()) {
+      setProgress({ name: file.name, index, total: files.length, phase: 'read', value: 0 })
       try {
         const isBackup = /\.json$/i.test(file.name)
         let race
@@ -116,7 +135,9 @@ export default function Dashboard() {
           race = await restoreBackup(file)
           restored += 1
         } else {
-          const read = await readGpxFile(file)
+          const read = await importGpx(file, {
+            onProgress: ({ phase, value }) => mounted.current && setProgress({ name: file.name, index, total: files.length, phase, value }),
+          })
           race = read.race
           await local.putSource(race.id, read.text) // fichier GPX d'origine, conservé tel quel
           await saveRace(race)
@@ -126,9 +147,15 @@ export default function Dashboard() {
         failures.push(`${file.name} : ${error?.message || 'import impossible.'}`)
       }
     }
+    setProgress(null)
     setErrors(failures)
     setBusy(false)
     if (restored) notify(restored === 1 ? 'Régate restaurée depuis la sauvegarde.' : `${restored} régates restaurées.`)
+    // L'import tourne en arrière-plan : si l'utilisateur a changé de page entre-temps, on ne le redirige pas.
+    if (!mounted.current) {
+      if (imported.length && !restored) notify(imported.length === 1 ? 'Régate importée : elle est dans votre liste.' : `${imported.length} régates importées.`)
+      return
+    }
     if (imported.length === 1 && !failures.length) window.location.hash = `#/race/${imported[0]}`
     else refresh()
   }
@@ -158,7 +185,9 @@ export default function Dashboard() {
     })
     if (!name || name === race.name) return
     try {
-      await saveRace({ ...race, name })
+      const full = await getRace(race.id) // la liste ne contient que des résumés : on réécrit la régate complète
+      if (!full) throw new Error('Régate introuvable.')
+      await saveRace({ ...full, name })
       notify('Régate renommée.')
       refresh()
     } catch {
@@ -168,7 +197,7 @@ export default function Dashboard() {
 
   const duplicate = async (race) => {
     try {
-      await saveRace(duplicateRace(race))
+      await saveRace(duplicateRace(await getRace(race.id)))
       notify(`« ${race.name} » dupliquée.`)
       refresh()
     } catch {
@@ -178,7 +207,7 @@ export default function Dashboard() {
 
   const backup = async (race) => {
     try {
-      notify(`Sauvegarde JSON exportée : ${await exportRace('json', race)}. ${PRIVACY_NOTE}`, 'success', 9000)
+      notify(`Sauvegarde JSON exportée : ${await exportRace('json', await getRace(race.id))}. ${PRIVACY_NOTE}`, 'success', 9000)
     } catch {
       notify('L’export JSON a échoué.', 'error')
     }
@@ -189,6 +218,23 @@ export default function Dashboard() {
   const empty = races?.length === 0
   const [latest, ...others] = races ?? []
 
+  const importing = progress && (
+    <div className="import-progress" role="status" aria-live="polite">
+      <div className="import-progress-head">
+        <strong>
+          {progress.total > 1 ? `(${progress.index + 1}/${progress.total}) ` : ''}
+          {progress.name}
+        </strong>
+        <span className="muted">{IMPORT_PHASES[progress.phase] ?? 'Import'}{progress.phase === 'parse' ? ` ${Math.round((progress.value / 0.85) * 100)} %` : ''}</span>
+      </div>
+      <progress
+        max="100"
+        value={progress.phase === 'read' ? undefined : Math.round(progress.value * 100)}
+        aria-label={`Import de ${progress.name}`}
+      />
+    </div>
+  )
+
   const alerts = errors.length > 0 && (
     <ul className="alert" role="alert">
       {errors.map((message) => (
@@ -196,6 +242,9 @@ export default function Dashboard() {
       ))}
     </ul>
   )
+
+  // Squelette tant que la liste n'est pas lue ; une erreur de lecture donne une liste vide et un message (jamais un squelette éternel).
+  if (races === null) return <DashboardSkeleton />
 
   if (empty) {
     return (
@@ -209,6 +258,7 @@ export default function Dashboard() {
               historique.
             </p>
             <ImportZone onFiles={handleFiles} busy={busy} />
+            {importing}
             {cloudConfigured ? (
               <CloudBanner />
             ) : (
@@ -235,9 +285,9 @@ export default function Dashboard() {
         <ImportZone variant="button" onFiles={handleFiles} busy={busy} />
       </header>
 
+      {importing}
       {alerts}
       {cloudConfigured && <CloudBanner compact />}
-      {races === null && <p className="muted">Chargement…</p>}
 
       {races?.length > 0 && (
         <>

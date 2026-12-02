@@ -15,6 +15,7 @@ import { cloudConfigured } from './cloud/config.js'
 
 const MODE_KEY = 'foilrace:mode'
 const PURGE_KEY = 'foilrace:purge'
+const RETURNING_KEY = 'foilrace:returning' // indice d'affichage seulement : cet appareil a déjà servi à se connecter
 
 const read = (key) => {
   try {
@@ -33,6 +34,9 @@ const write = (key, value) => {
 }
 
 let guestChosen = read(MODE_KEY) === 'guest'
+// Appareil en mode « sans compte » (indice d'affichage pour les squelettes)
+export const isGuestDevice = () => read(MODE_KEY) === 'guest'
+export const isReturningUser = () => read(RETURNING_KEY) === '1' || read(MODE_KEY) === 'guest'
 let state = { phase: cloudConfigured ? 'booting' : 'guest', uid: null }
 const listeners = new Set()
 const setState = (patch) => {
@@ -65,12 +69,13 @@ export async function normalizeLegacy() {
           const value = await guest.get(store, meta.id)
           if (value) await target.put(store, value)
         }
+        await target.delete('heads', meta.id) // résumé reconstruit à la prochaine lecture
         await target.put('syncmeta', meta)
       }
       for (const entry of keyed.filter((item) => item.key.endsWith(`:${uid}`))) await target.put('kv', entry)
       // Copie terminée : on retire de l'espace sans compte.
       for (const meta of own) {
-        for (const store of ['races', 'sources', 'analyses', 'summaries', 'syncmeta']) await guest.delete(store, meta.id)
+        for (const store of ['races', 'heads', 'sources', 'analyses', 'summaries', 'syncmeta']) await guest.delete(store, meta.id)
       }
       for (const entry of keyed.filter((item) => item.key.endsWith(`:${uid}`))) await guest.delete('kv', entry.key)
     } catch {
@@ -80,12 +85,21 @@ export async function normalizeLegacy() {
 }
 const legacyReady = normalizeLegacy().catch(() => {})
 
+// Utilisateur qui a choisi le mode sans compte : ses régates s'affichent sans attendre le SDK Firebase
+// (téléchargement + vérification de session). Si une session de compte est finalement trouvée, elle prend le relais.
+if (cloudConfigured && guestChosen) {
+  legacyReady.then(() => {
+    if (state.phase === 'booting') setState({ phase: 'guest' })
+  })
+}
+
 // ---------- Transitions (appelées par le gestionnaire cloud, jamais par l'interface directement) ----------
 
 export async function enterAccount(uid) {
   await legacyReady
   guestChosen = false
   write(MODE_KEY, null)
+  write(RETURNING_KEY, '1')
   unsealScope(uid)
   unmarkPurge(uid) // données déjà vérifiées dans le cloud : la synchronisation reprend, rien à supprimer
   setScope(uid)
@@ -113,6 +127,7 @@ export async function chooseGuest() {
 export function showGate() {
   guestChosen = false
   write(MODE_KEY, null)
+  write(RETURNING_KEY, null)
   setState({ phase: 'gate', uid: null })
 }
 
@@ -120,6 +135,7 @@ export function showGate() {
 export function forgetGuestChoice() {
   guestChosen = false
   write(MODE_KEY, null)
+  write(RETURNING_KEY, null)
 }
 
 // ---------- Suppression des données d'un compte sur l'appareil ----------

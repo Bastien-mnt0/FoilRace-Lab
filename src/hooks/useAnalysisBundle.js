@@ -21,7 +21,8 @@ export function useAnalysisBundle(race, samples, cached) {
 
   const bundle = useMemo(() => {
     if (cached && cached.key === key && cached.version === ANALYSIS_VERSION) {
-      return { ...unpackAnalysis(cached.packed, samples), fromCache: true }
+      // `fresh` : résultat calculé à l'instant par le worker, pas encore sauvegardé (il l'est par l'effet ci-dessous)
+      return { ...unpackAnalysis(cached.packed, samples), fromCache: !cached.fresh }
     }
     const result = analyzeRace(race, samples)
     const performance = analyzePerformance(result, race)

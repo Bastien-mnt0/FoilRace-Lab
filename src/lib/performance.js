@@ -1,7 +1,7 @@
 import { waterSeries } from './maneuvers.js'
 import { hasWind } from './conditions.js'
 import { pointOfSail } from './stats.js'
-import { positionAt } from './track.js'
+import { windowMeter } from './track.js'
 import { weatherAt } from './weather.js'
 import { KNOTS_PER_MS } from './geo.js'
 
@@ -21,20 +21,22 @@ const rad = (deg) => (deg * Math.PI) / 180
 
 export function bestWindow(samples, from, to, windowMs) {
   let best = null
-  const consider = (start) => {
+  const consider = (start, measure) => {
     const end = start + windowMs
     if (start < from || end > to) return
-    const a = positionAt(samples, start)
-    const b = positionAt(samples, end)
-    if (a.part !== b.part || a.gap || b.gap) return
-    const speed = (b.dist - a.dist) / (windowMs / 1000)
+    const covered = measure(start, end)
+    if (covered === null) return
+    const speed = covered / (windowMs / 1000)
     if (best === null || speed > best.speed) best = { speed, start }
   }
-  consider(from)
-  consider(to - windowMs)
+  // Un compteur par suite d'instants croissants : chaque point n'est parcouru qu'une fois.
+  consider(from, windowMeter(samples))
+  consider(to - windowMs, windowMeter(samples))
+  const forward = windowMeter(samples)
+  const backward = windowMeter(samples)
   for (const sample of samples) {
-    consider(sample.t)
-    consider(sample.t - windowMs)
+    consider(sample.t, forward)
+    consider(sample.t - windowMs, backward)
   }
   return best
 }

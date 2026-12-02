@@ -1,4 +1,4 @@
-import { parseGpx } from './gpx.js'
+import { parseGpx, parseGpxFast } from './gpx.js'
 import { buildTrack } from './track.js'
 import { summarize } from './stats.js'
 import { DEFAULT_UNCERTAINTY } from './quality.js'
@@ -15,7 +15,16 @@ export function preview(samples, size = 120) {
 }
 
 export function createRace(text, fileName, Parser) {
-  const parsed = parseGpx(text, Parser)
+  return raceFromParsed(parseGpx(text, Parser), fileName)
+}
+
+// Même résultat que createRace, sans DOM (donc utilisable dans un Web Worker). `onProgress(0..1)` suit la lecture.
+export function createRaceFast(text, fileName, onProgress) {
+  return raceFromParsed(parseGpxFast(text, onProgress && ((ratio) => onProgress(ratio * 0.85))), fileName, onProgress)
+}
+
+function raceFromParsed(parsed, fileName, onProgress) {
+  onProgress?.(0.85)
   const samples = buildTrack(parsed.points)
   if (samples.length < 2) throw new Error('Pas assez de points exploitables après nettoyage.')
   const stats = summarize(samples)
@@ -56,10 +65,14 @@ export const upgradeRace = (race) => ({
   ),
 })
 
-// Renvoie aussi le texte du GPX : il est conservé tel quel (fichier d'origine) pour une analyse ultérieure.
-export async function readGpxFile(file) {
+export function checkGpxFile(file) {
   if (!/\.gpx$/i.test(file.name)) throw new Error('Seuls les fichiers .gpx sont acceptés.')
   if (file.size > MAX_FILE_SIZE) throw new Error('Fichier trop volumineux (25 Mo maximum).')
+}
+
+// Renvoie aussi le texte du GPX : il est conservé tel quel (fichier d'origine) pour une analyse ultérieure.
+export async function readGpxFile(file) {
+  checkGpxFile(file)
   const text = await file.text()
   return { race: createRace(text, file.name), text }
 }

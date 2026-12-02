@@ -156,4 +156,4 @@ tests/            Tests sur des traces synthétiques
 
 ## Pages légales et conformité
 
-Pages statiques dans `public/` : `mentions-legales.html`, `confidentialite.html`, `cgu.html` (liens dans le pied de page de l'application). Les champs `[À COMPLÉTER]`, `[DURÉE À CONFIRMER]` et `[À VÉRIFIER]` sont à renseigner avant publication. `robots.txt`, `sitemap.xml` et `llms.txt` décrivent les pages publiques ; aucune donnée d'utilisateur n'est servie à une adresse publique. Rapport d'audit : `docs/audit-conformite.md`.
+Pages statiques dans `public/` : `mentions-legales.html`, `confidentialite.html`, `cgu.html` (liens dans le pied de page de l'application). `robots.txt`, `sitemap.xml` et `llms.txt` décrivent les pages publiques ; aucune donnée d'utilisateur n'est servie à une adresse publique. Rapport d'audit : `docs/audit-conformite.md`.

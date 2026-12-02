@@ -7,15 +7,16 @@
 // Un seul espace est actif à la fois (setScope). Les fonctions db* travaillent sur l'espace actif ;
 // inScope(espace) donne accès à un autre espace (migration, nettoyage).
 //
-// Magasins (identiques dans chaque base). v1 : « races ». v2 : synchronisation cloud.
+// Magasins (identiques dans chaque base). v1 : « races ». v2 : synchronisation cloud. v3 : « heads ».
 //   races      régates
 //   sources    fichier GPX d'origine, tel qu'importé
 //   syncmeta   état de synchronisation de chaque régate (compte propriétaire, révision, modifications en attente)
 //   analyses   dernier résultat d'analyse calculé (évite de tout recalculer à l'ouverture)
 //   summaries  indicateurs résumés d'une analyse (bibliothèque, records)
+//   heads      résumé léger de chaque régate (nom, date, indicateurs, aperçu) : listes sans relire les traces GPS
 //   kv         petites valeurs : identifiant d'appareil, dernière synchro, état de migration, préférences
 const BASE = 'foilrace-lab'
-const VERSION = 2
+const VERSION = 3
 
 export const GUEST = 'guest'
 
@@ -25,6 +26,7 @@ export const STORES = {
   syncmeta: 'id',
   analyses: 'id',
   summaries: 'id',
+  heads: 'id',
   kv: 'key',
 }
 
@@ -92,6 +94,17 @@ async function runOn(name, store, mode, action) {
   })
 }
 
+// Transaction sur plusieurs magasins : toutes les écritures réussissent ou échouent ensemble.
+async function runMany(name, stores, mode, action) {
+  const database = await openScope(name)
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(stores, mode)
+    action(Object.fromEntries(stores.map((store) => [store, transaction.objectStore(store)])))
+    transaction.oncomplete = () => resolve()
+    transaction.onabort = () => reject(transaction.error)
+  })
+}
+
 // Accès aux magasins d'un espace précis (par défaut : l'espace actif au moment de l'appel).
 export const inScope = (name) => ({
   get: (store, key) => runOn(name, store, 'readonly', (s) => s.get(key)),
@@ -100,9 +113,11 @@ export const inScope = (name) => ({
   delete: (store, key) => runOn(name, store, 'readwrite', (s) => s.delete(key)),
   clear: (store) => runOn(name, store, 'readwrite', (s) => s.clear()),
   keys: (store) => runOn(name, store, 'readonly', (s) => s.getAllKeys()),
+  transact: (stores, mode, action) => runMany(name, stores, mode, action),
 })
 
 export const run = (store, mode, action) => runOn(scope, store, mode, action)
+export const dbTransact = (stores, mode, action) => runMany(scope, stores, mode, action)
 export const dbGet = (store, key) => run(store, 'readonly', (s) => s.get(key))
 export const dbAll = (store) => run(store, 'readonly', (s) => s.getAll())
 export const dbPut = (store, value) => run(store, 'readwrite', (s) => s.put(value))

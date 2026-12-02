@@ -1,9 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import ReplaySection from '../components/analysis/ReplaySection.jsx'
-import PerformanceSection from '../components/analysis/PerformanceSection.jsx'
-import TacticsSection from '../components/analysis/TacticsSection.jsx'
-import ManeuversSection from '../components/analysis/ManeuversSection.jsx'
-import ComparisonSection from '../components/analysis/ComparisonSection.jsx'
+import { AnalysisSkeleton, SectionSkeleton } from '../components/ui/Skeleton.jsx'
+import { useAnalysisSeed } from '../hooks/useAnalysisSeed.js'
 import ReportButton from '../components/ReportButton.jsx'
 import ExportButtons from '../components/ExportButtons.jsx'
 import Icon from '../components/ui/Icon.jsx'
@@ -15,6 +13,12 @@ import { nextMark } from '../lib/course.js'
 import { useAnalysisBundle } from '../hooks/useAnalysisBundle.js'
 import { local } from '../lib/cloud/local.js'
 import { formatClock, formatDate } from '../lib/format.js'
+
+// Sections secondaires : chargées à la première ouverture de l'onglet (graphiques, tableaux, comparaison).
+const PerformanceSection = lazy(() => import('../components/analysis/PerformanceSection.jsx'))
+const TacticsSection = lazy(() => import('../components/analysis/TacticsSection.jsx'))
+const ManeuversSection = lazy(() => import('../components/analysis/ManeuversSection.jsx'))
+const ComparisonSection = lazy(() => import('../components/analysis/ComparisonSection.jsx'))
 
 // [clé, libellé, icône]
 const SECTIONS = [
@@ -38,7 +42,20 @@ export default function Analysis({ id }) {
     }
   }, [id])
 
-  if (race === undefined || (race && cached === undefined)) return <p className={error ? 'alert' : 'muted'}>{error || 'Chargement…'}</p>
+  const seed = useAnalysisSeed(race, cached)
+
+  if (race === undefined && error) {
+    return (
+      <div className="empty">
+        <p className="alert" role="alert">
+          {error}
+        </p>
+        <a className="btn" href="#/">
+          Retour aux régates
+        </a>
+      </div>
+    )
+  }
   if (race === null) {
     return (
       <div className="empty">
@@ -49,7 +66,10 @@ export default function Analysis({ id }) {
       </div>
     )
   }
-  return <Workspace race={race} error={error} update={update} cached={cached} />
+  if (race === undefined || !seed.ready) {
+    return <AnalysisSkeleton note={seed.computing ? 'Analyse de la trace en cours…' : undefined} />
+  }
+  return <Workspace race={race} error={error} update={update} cached={seed.seed} />
 }
 
 function Workspace({ race, error, update, cached }) {
@@ -224,21 +244,23 @@ function Workspace({ race, error, update, cached }) {
             onGo={go}
           />
         )}
-        {section === 'performance' && (
-          <PerformanceSection
-            race={race}
-            result={result}
-            performance={performance}
-            start={analysis.start}
-            end={analysis.end}
-            onShow={show}
-            onSeek={show}
-            onShowQuality={() => go('overview')}
-          />
-        )}
-        {section === 'tactics' && <TacticsSection race={race} result={result} tactics={tactics} onShow={show} />}
-        {section === 'maneuvers' && <ManeuversSection result={result} onShow={show} />}
-        {section === 'comparison' && <ComparisonSection race={race} result={result} />}
+        <Suspense fallback={<SectionSkeleton />}>
+          {section === 'performance' && (
+            <PerformanceSection
+              race={race}
+              result={result}
+              performance={performance}
+              start={analysis.start}
+              end={analysis.end}
+              onShow={show}
+              onSeek={show}
+              onShowQuality={() => go('overview')}
+            />
+          )}
+          {section === 'tactics' && <TacticsSection race={race} result={result} tactics={tactics} onShow={show} />}
+          {section === 'maneuvers' && <ManeuversSection result={result} onShow={show} />}
+          {section === 'comparison' && <ComparisonSection race={race} result={result} />}
+        </Suspense>
       </div>
     </div>
   )

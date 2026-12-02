@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import Stat from '../Stat.jsx'
 import NotesField from '../NotesField.jsx'
 import Collapsible from '../ui/Collapsible.jsx'
@@ -86,7 +87,7 @@ export function Preview({ debrief, onGo }) {
 }
 
 // Cartes de synthèse, affichées avec la carte et le replay dans la vue d'ensemble.
-export function KpiCard({ result, performance }) {
+function KpiCardView({ result, performance }) {
   const { stats, sails, analysis, maneuvers } = result
   const passed = analysis.legs.filter((leg) => leg.passage).length
   const status =
@@ -121,7 +122,7 @@ export function KpiCard({ result, performance }) {
   )
 }
 
-export function ConditionsCard({ race, result }) {
+function ConditionsCardView({ race, result }) {
   return (
     <section className="card pad">
       <h2>Conditions</h2>
@@ -130,7 +131,7 @@ export function ConditionsCard({ race, result }) {
   )
 }
 
-export function DebriefCard({ tactics, onGo }) {
+function DebriefCardView({ tactics, onGo }) {
   return (
     <section className="card pad">
       <h2>Bilan en bref</h2>
@@ -139,10 +140,18 @@ export function DebriefCard({ tactics, onGo }) {
   )
 }
 
-export function NotesFold({ race, update }) {
+function NotesFoldView({ race, update }) {
   return (
     <Collapsible title="Notes" hint="Conditions, réglages, ressenti">
       <NotesField notes={race.notes} update={update} />
     </Collapsible>
   )
 }
+
+export const KpiCard = memo(KpiCardView)
+
+export const ConditionsCard = memo(ConditionsCardView)
+
+export const DebriefCard = memo(DebriefCardView)
+
+export const NotesFold = memo(NotesFoldView)

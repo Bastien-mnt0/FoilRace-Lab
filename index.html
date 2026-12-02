@@ -28,6 +28,21 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <style>
+      /* Fond posé avant le chargement de la feuille de style : pas d'écran blanc ou gris au rechargement */
+      html { background: #040c16; }
+      @media (prefers-color-scheme: light) { html { background: #e8f0f4; } }
+      #boot-shell { display: none; visibility: hidden; }
+      html.has-shell #boot-shell { display: block; }
+    </style>
+    <script>
+      // Indice d'affichage seulement (même règle que isReturningUser) : appareil déjà utilisé, la barre s'affiche tout de suite.
+      try {
+        if (localStorage.getItem('foilrace:returning') === '1' || localStorage.getItem('foilrace:mode') === 'guest')
+          document.documentElement.classList.add('has-shell')
+        if (localStorage.getItem('foilrace:mode') === 'guest') document.documentElement.classList.add('is-guest')
+      } catch (e) {}
+    </script>
     <title>FoilRace Lab : analyse tactique de régates de wingfoil</title>
     <script type="application/ld+json">
       {
@@ -46,7 +61,30 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Remplacé par React au premier rendu ; reprend la barre de l'écran de démarrage (App.jsx) -->
+      <div id="boot-shell" class="boot-shell">
+        <header class="topbar">
+          <a class="brand" href="#/" aria-label="FoilRace Lab, accueil">
+            <img src="/logo.png" alt="" width="30" height="30" />
+            <span>FoilRace <b>Lab</b></span>
+          </a>
+          <div class="nav sk-nav" aria-hidden="true"><span class="sk sk-pill"><i></i><span>Régates</span></span><span class="sk sk-pill"><i></i><span>Bibliothèque</span></span><span class="sk sk-pill"><i></i><span>Comparer</span></span></div>
+          <div class="account-side" aria-hidden="true"><span class="sk sk-round sk-account-only" style="width:34px;height:34px"></span><span class="sk sk-pill sk-local sk-guest-only"><i></i><span>Données locales · non synchronisées</span></span><span class="sk sk-pill sk-google small sk-guest-only"><i></i><span>Se connecter avec Google</span></span></div>
+        </header>
+        <main><div class="page">
+<div class="sk-region dashboard" role="status" aria-busy="true"><span class="sr-only">Chargement des régates</span><div aria-hidden="true">
+<header class="page-head"><div class="sk-stack"><span class="sk sk-line" style="width:110px;height:11px" aria-hidden="true"></span><span class="sk sk-title" style="width:220px;height:34px" aria-hidden="true"></span></div><span class="sk sk-pill" style="width:190px;height:44px" aria-hidden="true"></span></header>
+<aside class="cloud-banner compact sk-banner sk-account-only" aria-hidden="true"><span class="sk sk-round" style="width:20px;height:20px"></span><div><span class="sync-badge"><i class="sync-dot"></i><span>Synchronisé</span><small>· dernière synchro à l’instant</small><span class="sk sk-line sk-banner-bar"></span></span></div></aside>
+<aside class="cloud-banner compact sk-banner sk-banner-guest sk-guest-only" aria-hidden="true"><span class="sk sk-round" style="width:20px;height:20px"></span><div class="sk-banner-text"><strong>Utilisation sans compte : données uniquement sur cet appareil</strong><p class="muted">Vos régates sont enregistrées dans ce navigateur, sans synchronisation : elles ne sont pas disponibles sur vos autres appareils. Connectez-vous avec Google pour les sauvegarder dans le cloud ; rien n’est transféré sans votre accord. <a href="/confidentialite.html" tabindex="-1">Données et confidentialité</a></p><span class="sk sk-line sk-banner-bar" style="top:6px;width:min(380px,70%)"></span><span class="sk sk-line sk-banner-bar" style="top:34px"></span><span class="sk sk-line sk-banner-bar" style="top:54px;width:72%"></span></div><span class="sk sk-pill sk-google"><i></i><span>Se connecter avec Google</span></span></aside>
+<section class="season"><div class="stat"><span class="sk sk-line" style="width:70px;height:11px" aria-hidden="true"></span><strong><span class="sk " style="width:110px;height:34px" aria-hidden="true"></span></strong></div><div class="stat"><span class="sk sk-line" style="width:70px;height:11px" aria-hidden="true"></span><strong><span class="sk " style="width:110px;height:34px" aria-hidden="true"></span></strong></div><div class="stat"><span class="sk sk-line" style="width:70px;height:11px" aria-hidden="true"></span><strong><span class="sk " style="width:110px;height:34px" aria-hidden="true"></span></strong></div></section>
+<article class="feature card"><span class="sk sk-preview" style="" aria-hidden="true"></span><div class="feature-body"><span class="sk sk-line" style="width:100px;height:11px" aria-hidden="true"></span><span class="sk sk-title" style="width:70%;height:30px" aria-hidden="true"></span><span class="sk sk-line" style="width:40%;height:12px" aria-hidden="true"></span><div class="stats three"><div class="stat"><span class="sk sk-line" style="width:70px;height:11px" aria-hidden="true"></span><strong><span class="sk " style="width:80px;height:28px" aria-hidden="true"></span></strong></div><div class="stat"><span class="sk sk-line" style="width:70px;height:11px" aria-hidden="true"></span><strong><span class="sk " style="width:80px;height:28px" aria-hidden="true"></span></strong></div><div class="stat"><span class="sk sk-line" style="width:70px;height:11px" aria-hidden="true"></span><strong><span class="sk " style="width:80px;height:28px" aria-hidden="true"></span></strong></div></div><div class="feature-actions"><span class="sk sk-line" style="width:140px;height:16px" aria-hidden="true"></span><span class="sk sk-pill" style="width:200px;height:32px" aria-hidden="true"></span></div></div></article>
+<div class="list-head"><span class="sk sk-line" style="width:110px;height:20px" aria-hidden="true"></span><span class="sk sk-line" style="width:120px;height:11px" aria-hidden="true"></span></div>
+<ul class="race-list card"><li class="race-row"><span class="sk sk-preview" style="" aria-hidden="true"></span><div class="sk-stack"><span class="sk sk-line" style="width:55%;height:16px" aria-hidden="true"></span><span class="sk sk-line" style="width:30%;height:12px" aria-hidden="true"></span></div><div class="sk-metrics"><div><span class="sk sk-line" style="width:44px;height:10px" aria-hidden="true"></span><span class="sk sk-line" style="width:60px;height:14px" aria-hidden="true"></span></div><div><span class="sk sk-line" style="width:44px;height:10px" aria-hidden="true"></span><span class="sk sk-line" style="width:60px;height:14px" aria-hidden="true"></span></div><div><span class="sk sk-line" style="width:44px;height:10px" aria-hidden="true"></span><span class="sk sk-line" style="width:60px;height:14px" aria-hidden="true"></span></div></div><span class="sk sk-pill" style="width:120px;height:32px" aria-hidden="true"></span></li><li class="race-row"><span class="sk sk-preview" style="" aria-hidden="true"></span><div class="sk-stack"><span class="sk sk-line" style="width:55%;height:16px" aria-hidden="true"></span><span class="sk sk-line" style="width:30%;height:12px" aria-hidden="true"></span></div><div class="sk-metrics"><div><span class="sk sk-line" style="width:44px;height:10px" aria-hidden="true"></span><span class="sk sk-line" style="width:60px;height:14px" aria-hidden="true"></span></div><div><span class="sk sk-line" style="width:44px;height:10px" aria-hidden="true"></span><span class="sk sk-line" style="width:60px;height:14px" aria-hidden="true"></span></div><div><span class="sk sk-line" style="width:44px;height:10px" aria-hidden="true"></span><span class="sk sk-line" style="width:60px;height:14px" aria-hidden="true"></span></div></div><span class="sk sk-pill" style="width:120px;height:32px" aria-hidden="true"></span></li><li class="race-row"><span class="sk sk-preview" style="" aria-hidden="true"></span><div class="sk-stack"><span class="sk sk-line" style="width:55%;height:16px" aria-hidden="true"></span><span class="sk sk-line" style="width:30%;height:12px" aria-hidden="true"></span></div><div class="sk-metrics"><div><span class="sk sk-line" style="width:44px;height:10px" aria-hidden="true"></span><span class="sk sk-line" style="width:60px;height:14px" aria-hidden="true"></span></div><div><span class="sk sk-line" style="width:44px;height:10px" aria-hidden="true"></span><span class="sk sk-line" style="width:60px;height:14px" aria-hidden="true"></span></div><div><span class="sk sk-line" style="width:44px;height:10px" aria-hidden="true"></span><span class="sk sk-line" style="width:60px;height:14px" aria-hidden="true"></span></div></div><span class="sk sk-pill" style="width:120px;height:32px" aria-hidden="true"></span></li><li class="race-row"><span class="sk sk-preview" style="" aria-hidden="true"></span><div class="sk-stack"><span class="sk sk-line" style="width:55%;height:16px" aria-hidden="true"></span><span class="sk sk-line" style="width:30%;height:12px" aria-hidden="true"></span></div><div class="sk-metrics"><div><span class="sk sk-line" style="width:44px;height:10px" aria-hidden="true"></span><span class="sk sk-line" style="width:60px;height:14px" aria-hidden="true"></span></div><div><span class="sk sk-line" style="width:44px;height:10px" aria-hidden="true"></span><span class="sk sk-line" style="width:60px;height:14px" aria-hidden="true"></span></div><div><span class="sk sk-line" style="width:44px;height:10px" aria-hidden="true"></span><span class="sk sk-line" style="width:60px;height:14px" aria-hidden="true"></span></div></div><span class="sk sk-pill" style="width:120px;height:32px" aria-hidden="true"></span></li></ul>
+</div></div>
+</div></main>
+      </div>
+    </div>
     <noscript>
       <main style="max-width: 640px; margin: 40px auto; padding: 0 16px; font-family: sans-serif; line-height: 1.6">
         <h1>FoilRace Lab</h1>

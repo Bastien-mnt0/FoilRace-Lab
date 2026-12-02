@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
 import Dial from './ui/Dial.jsx'
 import MapTools from './ui/MapTools.jsx'
 import { splitParts } from '../lib/track.js'
+import { createLod } from '../lib/simplify.js'
 import { courseSteps } from '../lib/course.js'
 import { formatAngle, formatSpeed } from '../lib/format.js'
 import { isTouchDevice, watchMapSize } from '../lib/mapResize.js'
@@ -38,6 +40,9 @@ const LINES = [
   ['startLine', 'Départ', 'D', '#34d27b'],
   ['finishLine', 'Arrivée', 'A', '#f4f8fb'],
 ]
+
+// Nombre de points entre deux reconstructions du tronçon figé de la trace parcourue
+const FREEZE_STEP = 200
 
 const PLACING_HINTS = { startLine: 'la ligne de départ', finishLine: "la ligne d'arrivée" }
 
@@ -78,8 +83,22 @@ export default function RaceMap({
     L.control.scale({ imperial: false }).addTo(map)
 
     const parts = splitParts(samples)
-    L.polyline(parts, { color: COLORS.track, weight: 2.5, opacity: 0.55, interactive: false }).addTo(map)
+    // Trace complète en fond : affichage simplifié selon le zoom (les données d'origine restent intactes)
+    const lod = createLod(parts)
+    const base = L.polyline(parts, { color: COLORS.track, weight: 2.5, opacity: 0.55, interactive: false }).addTo(map)
+    let shownLevel = null
+    const refreshDetail = () => {
+      const { level, parts: shown } = lod.forZoom(map.getZoom(), map.getCenter().lat)
+      if (level === shownLevel) return
+      shownLevel = level
+      base.setLatLngs(shown)
+    }
+    map.on('zoomend', refreshDetail)
+    // Parcours déjà effectué : tronçon figé (mis à jour par paliers) + courte queue redessinée à chaque image
     const travelled = L.polyline([], { color: COLORS.travelled, weight: 4, interactive: false }).addTo(map)
+    const tail = L.polyline([], { color: COLORS.travelled, weight: 4, interactive: false }).addTo(map)
+    const offsets = []
+    parts.reduce((count, part) => (offsets.push(count), count + part.length), 0)
     const marks = L.layerGroup().addTo(map)
     const boat = L.marker([samples[0].lat, samples[0].lon], {
       icon: boatIcon,
@@ -89,6 +108,7 @@ export default function RaceMap({
 
     const bounds = L.latLngBounds(parts.flat())
     map.fitBounds(bounds, { padding: [30, 30] })
+    refreshDetail()
     map.on('click', (event) => {
       if (!handlers.current.placing) return
       const { lat, lng } = event.latlng.wrap()
@@ -108,7 +128,7 @@ export default function RaceMap({
       hintTimer = setTimeout(() => setTouchHint(false), 1600)
     }
     if (touch) element.addEventListener('touchstart', onTouch, { passive: true })
-    layers.current = { map, travelled, marks, boat, parts, bounds }
+    layers.current = { map, travelled, tail, marks, boat, parts, offsets, bounds, frozen: { key: '', arrow: null, angle: null } }
 
     return () => {
       clearTimeout(hintTimer)
@@ -120,15 +140,26 @@ export default function RaceMap({
   }, [samples])
 
   useEffect(() => {
-    const { travelled, boat, parts } = layers.current
-    const done = parts.slice(0, position.part)
-    const offset = parts.slice(0, position.part).reduce((count, part) => count + part.length, 0)
-    const current = parts[position.part].slice(0, position.index - offset + 1)
-    if (!position.gap) current.push([position.lat, position.lon])
-    travelled.setLatLngs([...done, current])
+    const { travelled, tail, boat, parts, offsets, frozen } = layers.current
+    // Le tronçon figé n'est reconstruit que tous les FREEZE_STEP points (ou après un saut dans le temps) ;
+    // à chaque image, seule la queue (au plus FREEZE_STEP points) est redessinée.
+    const local = position.index - offsets[position.part]
+    const frozenCount = Math.floor(local / FREEZE_STEP) * FREEZE_STEP
+    const key = `${position.part}:${frozenCount}`
+    if (frozen.key !== key) {
+      frozen.key = key
+      travelled.setLatLngs([...parts.slice(0, position.part), parts[position.part].slice(0, frozenCount + 1)])
+    }
+    const recent = parts[position.part].slice(frozenCount, local + 1)
+    if (!position.gap) recent.push([position.lat, position.lon])
+    tail.setLatLngs(recent)
     boat.setLatLng([position.lat, position.lon])
-    const arrow = boat.getElement()?.querySelector('svg')
-    if (arrow) arrow.style.transform = `rotate(${position.course ?? 0}deg)`
+    frozen.arrow ??= boat.getElement()?.querySelector('svg')
+    const angle = position.course ?? 0
+    if (frozen.arrow && frozen.angle !== angle) {
+      frozen.angle = angle
+      frozen.arrow.style.transform = `rotate(${angle}deg)`
+    }
   }, [samples, position])
 
   useEffect(() => {

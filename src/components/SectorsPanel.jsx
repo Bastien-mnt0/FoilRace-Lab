@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Stat from './Stat.jsx'
-import { listRaces } from '../lib/storage.js'
-import { upgradeRace } from '../lib/race.js'
+import { listRaceHeads } from '../lib/storage.js'
+import { useLoadedRaces } from '../hooks/useLoadedRaces.js'
 import { analyzeRace } from '../lib/raceAnalysis.js'
 import { compareSectors } from '../lib/sectors.js'
 import {
@@ -28,18 +28,21 @@ export default function SectorsPanel({ raceId, sectors, onSeek }) {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    listRaces()
-      .then((races) => setOthers(races.filter((race) => race.id !== raceId).map(upgradeRace)))
+    listRaceHeads()
+      .then((races) => setOthers(races.filter((race) => race.id !== raceId)))
       .catch(() => setError('Impossible de lire les autres régates.'))
   }, [raceId])
 
-  const comparisons = useMemo(
-    () =>
-      others
-        .filter((race) => selected.includes(race.id))
-        .map((race) => ({ race, deltas: compareSectors(sectors, analyzeRace(race).sectors) })),
-    [others, selected, sectors],
-  )
+  // Les traces des autres régates ne sont lues que pour celles qui sont cochées.
+  const { loaded } = useLoadedRaces(selected)
+  const analyses = useRef(new WeakMap())
+  const comparisons = selected
+    .filter((id) => loaded.has(id))
+    .map((id) => {
+      const race = loaded.get(id)
+      if (!analyses.current.has(race)) analyses.current.set(race, analyzeRace(race).sectors)
+      return { race, deltas: compareSectors(sectors, analyses.current.get(race)) }
+    })
 
   const toggle = (id) =>
     setSelected((current) =>

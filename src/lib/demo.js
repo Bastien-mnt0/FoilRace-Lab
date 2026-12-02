@@ -64,7 +64,14 @@ async function fetchJson(url) {
 }
 
 // Renvoie { race, meta } ou null s'il n'y a pas d'exemple (ou s'il est invalide).
-export async function loadDemo() {
+// Le résultat est conservé : l'exemple n'est téléchargé et analysé qu'une fois par session.
+let pending
+export function loadDemo() {
+  pending ??= fetchDemo()
+  return pending
+}
+
+async function fetchDemo() {
   try {
     const manifest = await fetchJson(`${base()}demo/demo.json`)
     if (!manifest || typeof manifest.gpx !== 'string' || /[\\/]/.test(manifest.gpx)) return null

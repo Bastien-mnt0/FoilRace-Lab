@@ -105,6 +105,47 @@ export function positionAt(samples, t) {
   }
 }
 
+// Distance parcourue entre deux instants, sans créer d'objet : mêmes valeurs que positionAt(...).dist.
+// Renvoie null si l'un des deux instants tombe dans un trou du signal ou si les parties diffèrent.
+const ends = { dist: 0, part: 0, gap: false }
+function locate(samples, index, t) {
+  const a = samples[index]
+  const b = samples[index + 1]
+  ends.part = a.part
+  ends.gap = false
+  if (t <= a.t || !b) ends.dist = a.dist
+  else if (a.part !== b.part) {
+    ends.dist = a.dist
+    ends.gap = true
+  } else ends.dist = a.dist + (b.dist - a.dist) * ((t - a.t) / (b.t - a.t))
+  return ends
+}
+
+// Curseur d'indice : même résultat que indexAt, en temps constant tant que les instants demandés croissent.
+function cursor(samples) {
+  let index = 0
+  return (t) => {
+    if (samples[index].t > t) index = indexAt(samples, t)
+    else while (index < samples.length - 1 && samples[index + 1].t <= t) index += 1
+    return index
+  }
+}
+
+// Mesure de fenêtres glissantes : à utiliser quand `start` (et donc `end`) croissent d'un appel à l'autre.
+export function windowMeter(samples) {
+  const atStart = cursor(samples)
+  const atEnd = cursor(samples)
+  return (start, end) => {
+    const first = locate(samples, atStart(start), start)
+    const { part, gap, dist } = first
+    const second = locate(samples, atEnd(end), end)
+    if (part !== second.part || gap || second.gap) return null
+    return second.dist - dist
+  }
+}
+
+export const distanceBetween = (samples, start, end) => windowMeter(samples)(start, end)
+
 export function splitParts(samples) {
   const parts = []
   for (const sample of samples) {
