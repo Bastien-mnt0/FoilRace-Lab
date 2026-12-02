@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import ReplaySection from '../components/analysis/ReplaySection.jsx'
-import { AnalysisSkeleton, SectionSkeleton } from '../components/ui/Skeleton.jsx'
+import { AnalysisSkeleton, Deferred, SectionSkeleton, SkWait } from '../components/ui/Skeleton.jsx'
+import { useSkeletonGate } from '../hooks/useSkeletonGate.js'
 import { useAnalysisSeed } from '../hooks/useAnalysisSeed.js'
 import ReportButton from '../components/ReportButton.jsx'
 import ExportButtons from '../components/ExportButtons.jsx'
@@ -43,6 +44,8 @@ export default function Analysis({ id }) {
   }, [id])
 
   const seed = useAnalysisSeed(race, cached)
+  // Squelette seulement si l'ouverture est lente (lecture de la trace, calcul de l'analyse)
+  const gate = useSkeletonGate(race === undefined || !seed.ready)
 
   if (race === undefined && error) {
     return (
@@ -66,8 +69,8 @@ export default function Analysis({ id }) {
       </div>
     )
   }
-  if (race === undefined || !seed.ready) {
-    return <AnalysisSkeleton note={seed.computing ? 'Analyse de la trace en cours…' : undefined} />
+  if (gate || race === undefined || !seed.ready) {
+    return gate === 'show' ? <AnalysisSkeleton note={seed.computing ? 'Analyse de la trace en cours…' : undefined} /> : <SkWait />
   }
   return <Workspace race={race} error={error} update={update} cached={seed.seed} />
 }
@@ -244,7 +247,7 @@ function Workspace({ race, error, update, cached }) {
             onGo={go}
           />
         )}
-        <Suspense fallback={<SectionSkeleton />}>
+        <Suspense fallback={<Deferred><SectionSkeleton section={section} /></Deferred>}>
           {section === 'performance' && (
             <PerformanceSection
               race={race}

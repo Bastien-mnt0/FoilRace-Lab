@@ -360,3 +360,22 @@ test('fichiers Firestore : gzip, découpage et reconstitution sans perte', async
   assert.equal(await unpackText(joinBytes(chunks), packed.enc), text)
   assert.equal(splitBytes(new Uint8Array(0)).length, 1, 'fichier vide : un morceau vide')
 })
+
+test('démarrage : « ready » reste faux jusqu’à la fin du premier cycle (aucun état transitoire définitif)', async () => {
+  const cloud = createFakeCloud()
+  const a = device(cloud, 'A')
+  const seen = []
+  const engine = createSyncEngine({
+    local: a.local, remote: cloud.remote(), uid: UID, deviceId: 'A', makeGpx: toGpx, adoptLocal: true,
+    onChange: (state) => seen.push({ status: state.status, ready: state.ready }), setTimer: () => 0, clearTimer: () => {},
+  })
+  assert.equal(engine.getState().ready, false)
+  engine.start()
+  await engine.syncNow()
+  const firstReady = seen.findIndex((entry) => entry.ready)
+  assert.ok(firstReady > 0, 'des états ont été émis avant ready')
+  assert.ok(seen.slice(0, firstReady).every((entry) => !entry.ready))
+  assert.deepEqual(seen[firstReady], { status: 'synced', ready: true })
+  assert.ok(seen.slice(firstReady).every((entry) => entry.ready), 'ready ne repasse jamais à faux')
+  await engine.stop()
+})

@@ -20,6 +20,7 @@ import { notify } from '../notify.js'
 
 const INITIAL = {
   status: cloudConfigured ? 'signed-out' : 'disabled', // disabled | signed-out | starting | synced | syncing | pending | offline | error
+  ready: false, // premier cycle de synchronisation terminé : les états transitoires du démarrage ne sont pas affichés avant
   pending: 0,
   lastSyncAt: null,
   error: null,
@@ -82,8 +83,8 @@ async function start(user) {
     adoptLocal: true,
     onChange: (sync) => {
       if (engine !== instance) return // moteur arrêté : ses derniers événements sont ignorés
-      const { status, pending, lastSyncAt, error, progress } = sync
-      setState({ status, pending, lastSyncAt, error, progress })
+      const { status, ready, pending, lastSyncAt, error, progress } = sync
+      setState({ status, ready, pending, lastSyncAt, error, progress })
       if (status === 'synced') {
         scheduleRecords()
         // La proposition de migration attend la première synchronisation réussie : on sait alors ce que le compte

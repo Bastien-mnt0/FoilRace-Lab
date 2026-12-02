@@ -4,7 +4,8 @@ import Stat from '../components/Stat.jsx'
 import TracePreview from '../components/TracePreview.jsx'
 import DemoRace from '../components/DemoRace.jsx'
 import Icon from '../components/ui/Icon.jsx'
-import { DashboardSkeleton } from '../components/ui/Skeleton.jsx'
+import { DashboardSkeleton, SkWait } from '../components/ui/Skeleton.jsx'
+import { useSkeletonGate } from '../hooks/useSkeletonGate.js'
 import RaceActions from '../components/RaceActions.jsx'
 import CloudBanner from '../components/cloud/CloudBanner.jsx'
 import { useAuth } from '../hooks/useCloud.js'
@@ -48,6 +49,8 @@ export default function Dashboard() {
 
   const { user } = useAuth()
   const uid = user?.uid ?? null
+  // Squelette seulement si la lecture des régates est lente (sinon la liste s'affiche directement)
+  const gate = useSkeletonGate(races === null)
 
   // Les régates d'un autre compte, restées en cache sur cet appareil, ne sont pas affichées.
   const refresh = () =>
@@ -243,8 +246,9 @@ export default function Dashboard() {
     </ul>
   )
 
-  // Squelette tant que la liste n'est pas lue ; une erreur de lecture donne une liste vide et un message (jamais un squelette éternel).
-  if (races === null) return <DashboardSkeleton />
+  // Squelette tant que la liste n'est pas lue (et si la lecture dure) ; une erreur de lecture donne une liste vide
+  // et un message (jamais un squelette éternel).
+  if (gate) return gate === 'show' ? <DashboardSkeleton /> : <SkWait />
 
   if (empty) {
     return (

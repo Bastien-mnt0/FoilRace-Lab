@@ -79,7 +79,8 @@ export function createSyncEngine({
   setTimer = setTimeout,
   clearTimer = clearTimeout,
 }) {
-  let state = { status: 'synced', pending: 0, lastSyncAt: null, error: null, progress: null, online: true, failures: [] }
+  // ready : faux jusqu'à la fin du premier cycle de synchronisation (les états émis avant ne sont pas définitifs)
+  let state = { status: 'synced', ready: false, pending: 0, lastSyncAt: null, error: null, progress: null, online: true, failures: [] }
   let metas = null
   let running = null
   let again = false
@@ -310,18 +311,19 @@ export function createSyncEngine({
         pending,
         lastSyncAt,
         progress: null,
+        ready: true,
       })
       if (failures.length) scheduleRetry()
     } catch (error) {
       const pending = await countPending().catch(() => 0)
       if (error.kind === 'network') {
-        setState({ status: state.online ? 'pending' : 'offline', pending, progress: null, error: null })
+        setState({ status: state.online ? 'pending' : 'offline', pending, progress: null, error: null, ready: true })
         scheduleRetry()
       } else if (error.kind === 'auth') {
-        setState({ status: 'error', pending, progress: null, error: 'Session expirée : reconnectez-vous pour reprendre la synchronisation.' })
+        setState({ status: 'error', pending, progress: null, error: 'Session expirée : reconnectez-vous pour reprendre la synchronisation.', ready: true })
         await onAuthError(error)
       } else {
-        setState({ status: 'error', pending, progress: null, error: error.message || 'Erreur de synchronisation.' })
+        setState({ status: 'error', pending, progress: null, error: error.message || 'Erreur de synchronisation.', ready: true })
         scheduleRetry()
       }
     }

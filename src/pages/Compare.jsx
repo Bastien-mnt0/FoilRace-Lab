@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import CompareMap, { trackParts } from '../components/CompareMap.jsx'
 import CompareTables from '../components/CompareTables.jsx'
 import CompareMarks from '../components/CompareMarks.jsx'
+import { CompareSkeleton, SkWait } from '../components/ui/Skeleton.jsx'
+import { useSkeletonGate } from '../hooks/useSkeletonGate.js'
 import { listRaceHeads } from '../lib/storage.js'
 import { useLoadedRaces } from '../hooks/useLoadedRaces.js'
 import { analyzeRace } from '../lib/raceAnalysis.js'
@@ -64,10 +66,14 @@ export default function Compare() {
   )
   const marks = useMemo(() => (focus ? [focus] : (analyses[0]?.race.marks ?? [])), [analyses, focus])
 
+  const gate = useSkeletonGate(races === null)
+
   const toggle = (id) =>
     setSelected((current) =>
       current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
     )
+
+  if (gate) return gate === 'show' ? <CompareSkeleton /> : <SkWait />
 
   return (
     <div className="compare">
@@ -80,7 +86,6 @@ export default function Compare() {
       {error && <p className="alert">{error}</p>}
       {failed && <p className="alert">Une régate n’a pas pu être lue.</p>}
       {pending > 0 && <p className="muted" role="status">Lecture de {pending} régate(s)…</p>}
-      {races === null && <p className="muted">Chargement…</p>}
       {races && races.length < 2 && (
         <div className="empty">
           <p>Enregistrez au moins deux régates pour les comparer.</p>

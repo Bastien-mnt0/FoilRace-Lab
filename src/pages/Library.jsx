@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import TracePreview from '../components/TracePreview.jsx'
 import Icon from '../components/ui/Icon.jsx'
+import { LibrarySkeleton, SkWait } from '../components/ui/Skeleton.jsx'
+import { useSkeletonGate } from '../hooks/useSkeletonGate.js'
 import CloudBanner from '../components/cloud/CloudBanner.jsx'
 import SyncBadge, { formatSince } from '../components/cloud/SyncBadge.jsx'
 import { useAuth, useSettings, useSync } from '../hooks/useCloud.js'
@@ -41,6 +43,7 @@ export default function Library() {
   const [query, setQuery] = useState('')
   const [year, setYear] = useState('all')
   const { librarySort: sort, libraryFilter: filter } = settings
+  const gate = useSkeletonGate(items === null)
 
   const refresh = useCallback(() => loadLibrary(user?.uid ?? null).then(setItems).catch(() => setItems([])), [user?.uid])
   useEffect(() => {
@@ -106,6 +109,8 @@ export default function Library() {
     }
   }
 
+  if (gate) return gate === 'show' ? <LibrarySkeleton /> : <SkWait />
+
   return (
     <div className="library">
       <header className="page-head">
@@ -113,7 +118,7 @@ export default function Library() {
           <p className="eyebrow">Espace personnel</p>
           <h1>Bibliothèque</h1>
           <p className="muted library-sub">
-            {items ? `${items.length} régate${items.length > 1 ? 's' : ''}` : 'Chargement…'}
+            {`${items.length} régate${items.length > 1 ? 's' : ''}`}
             {user && ` · dernière synchronisation ${formatSince(sync.lastSyncAt)}`}
           </p>
         </div>

@@ -4,6 +4,7 @@ import GoogleButton from '../components/cloud/GoogleButton.jsx'
 import SyncBadge, { formatSince } from '../components/cloud/SyncBadge.jsx'
 import Stat from '../components/Stat.jsx'
 import Icon from '../components/ui/Icon.jsx'
+import { Deferred, RecordsSkeleton } from '../components/ui/Skeleton.jsx'
 import { useAuth, useSync } from '../hooks/useCloud.js'
 import { cloudConfigured } from '../lib/cloud/config.js'
 import { loadLibrary } from '../lib/cloud/library.js'
@@ -27,7 +28,7 @@ const RECORDS = [
 export default function Account() {
   const { status, user, error } = useAuth()
   const sync = useSync()
-  const [records, setRecords] = useState(null)
+  const [records, setRecords] = useState(undefined) // undefined : lecture en cours ; null : indisponible
   const [busy, setBusy] = useState('')
 
   useEffect(() => {
@@ -118,6 +119,11 @@ export default function Account() {
         </div>
       </section>
 
+      {records === undefined && (
+        <Deferred>
+          <RecordsSkeleton />
+        </Deferred>
+      )}
       {records && records.count > 0 && (
         <section className="card pad">
           <h2>Statistiques et records</h2>

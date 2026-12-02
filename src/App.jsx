@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import Dashboard from './pages/Dashboard.jsx'
 import AccountMenu from './components/cloud/AccountMenu.jsx'
 import MigrationDialog from './components/cloud/MigrationDialog.jsx'
@@ -11,7 +11,16 @@ import { useHashRoute } from './hooks/useHashRoute.js'
 import { useSession } from './hooks/useSession.js'
 import LoginPage from './components/cloud/LoginPage.jsx'
 import LocalBadge from './components/cloud/LocalBadge.jsx'
-import { AnalysisSkeleton, CompareSkeleton, DashboardSkeleton, LibrarySkeleton, NavSkeleton, PageSkeleton } from './components/ui/Skeleton.jsx'
+import {
+  AccountSkeleton,
+  AnalysisSkeleton,
+  CompareSkeleton,
+  DashboardSkeleton,
+  Deferred,
+  LibrarySkeleton,
+  LoginSkeleton,
+  NavSkeleton,
+} from './components/ui/Skeleton.jsx'
 import { isGuestDevice, isReturningUser } from './lib/session.js'
 
 // Pages secondaires chargées à la demande : l'accueil s'affiche sans télécharger Leaflet, les analyses ni les graphiques.
@@ -36,6 +45,16 @@ export default function App() {
     bootCloud()
   }, [])
 
+  // Première page affichée (ouverture ou rechargement) : pas de fondu d'entrée. Un squelette est peut-être déjà
+  // à l'écran, le fondu le ferait disparaître puis réapparaître.
+  const pageKey = `${phase}:${uid ?? ''}:${raceId ?? route}`
+  const firstPage = useRef(null)
+  if (firstPage.current === null && phase !== 'booting') firstPage.current = pageKey
+  const noRise = firstPage.current === pageKey
+  useEffect(() => {
+    if (firstPage.current !== null && firstPage.current !== pageKey) firstPage.current = ''
+  }, [pageKey])
+
   const interactive = phase === 'guest' || phase === 'account'
   useEffect(() => {
     if (!interactive) return undefined
@@ -54,25 +73,25 @@ export default function App() {
   let page = <Dashboard />
   if (raceId) {
     page = (
-      <Suspense fallback={<AnalysisSkeleton />}>
+      <Suspense fallback={<Deferred><AnalysisSkeleton /></Deferred>}>
         <Analysis key={raceId} id={raceId} />
       </Suspense>
     )
   } else if (comparing) {
     page = (
-      <Suspense fallback={<CompareSkeleton />}>
+      <Suspense fallback={<Deferred><CompareSkeleton /></Deferred>}>
         <Compare />
       </Suspense>
     )
   } else if (library) {
     page = (
-      <Suspense fallback={<LibrarySkeleton />}>
+      <Suspense fallback={<Deferred><LibrarySkeleton /></Deferred>}>
         <Library />
       </Suspense>
     )
   } else if (account) {
     page = (
-      <Suspense fallback={<PageSkeleton label="Chargement du compte" />}>
+      <Suspense fallback={<Deferred><AccountSkeleton /></Deferred>}>
         <Account />
       </Suspense>
     )
@@ -95,8 +114,17 @@ export default function App() {
   // Page de connexion : rien de l'application (ni régates, ni navigation) n'est montré avant le choix du mode.
   if (phase === 'booting') {
     // Vérification de la session en cours. Si l'appareil a déjà servi à se connecter, l'écran a déjà la forme du
-    // tableau de bord ; sinon (première visite), rien n'est dessiné qui puisse être démenti par la page de connexion.
-    if (!isReturningUser()) return <div className="boot" role="status" aria-label="Chargement" />
+    // tableau de bord (la barre est réelle, les squelettes n'apparaissent qu'au bout de 200 ms) ; sinon (première
+    // visite), la page de connexion est la plus probable : son squelette n'apparaît lui aussi qu'après un délai.
+    if (!isReturningUser()) {
+      return (
+        <div className="boot">
+          <Deferred>
+            <LoginSkeleton />
+          </Deferred>
+        </div>
+      )
+    }
     return (
       <div className="boot-shell">
         <header className="topbar">
@@ -110,7 +138,18 @@ export default function App() {
         </header>
         <main id="contenu">
           <div className="page">
-            <DashboardSkeleton label="Vérification de votre session" />
+            {/* Le squelette est celui de la page demandée (rechargement sur la bibliothèque, une analyse…) */}
+            {raceId ? (
+              <AnalysisSkeleton label="Vérification de votre session" />
+            ) : route === '#/library' ? (
+              <LibrarySkeleton label="Vérification de votre session" />
+            ) : route === '#/compare' ? (
+              <CompareSkeleton label="Vérification de votre session" />
+            ) : route === '#/account' ? (
+              <AccountSkeleton label="Vérification de votre session" />
+            ) : (
+              <DashboardSkeleton label="Vérification de votre session" />
+            )}
           </div>
         </main>
       </div>
@@ -160,7 +199,7 @@ export default function App() {
       </header>
       <main id="contenu" tabIndex={-1}>
         {/* L'espace (sans compte, ou compte donné) fait partie de la clé : aucune donnée d'un espace ne survit dans l'autre. */}
-        <div className="page" key={`${phase}:${uid ?? ''}:${raceId ?? route}`}>
+        <div className={`page${noRise ? ' no-rise' : ''}`} key={pageKey}>
           {page}
         </div>
       </main>

@@ -1,23 +1,30 @@
 /*
-  Chargement « squelette » : mêmes gabarits que les vrais écrans (classes de mise en page réutilisées),
-  blocs unis avec un reflet qui balaie la surface. Aucun JavaScript : l'animation est pure CSS.
+  Chargement « squelette ». Chaque squelette reprend les balises et les classes de la vraie page ; les vrais textes
+  y sont rendus mais invisibles (.sk-t), une barre grise les remplace. Les boîtes ont ainsi leur taille finale.
+  Aucun JavaScript pour l'animation : reflet purement CSS.
 */
 
+:root {
+  --sk-base: var(--surface-2);
+  --sk-shine: var(--hairline-strong);
+}
+
+/* ---------- Blocs gris (données inconnues : miniature, carte, courbe, avatar) ---------- */
 .sk {
   position: relative;
   display: block;
   overflow: hidden;
-  border-radius: 8px;
-  background: var(--surface-2);
-  /* Le bloc garde ses dimensions : aucun décalage de mise en page au remplacement par le contenu */
   max-width: 100%;
+  border-radius: 8px;
+  background: var(--sk-base);
 }
-.sk::after {
+.sk::after,
+.sk-ctl::after {
   content: '';
   position: absolute;
   inset: 0;
   transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, var(--hairline-strong), transparent);
+  background: linear-gradient(90deg, transparent, var(--sk-shine), transparent);
   opacity: 0.55;
   animation: sk-sweep 1.6s var(--ease, ease-in-out) infinite;
 }
@@ -26,23 +33,9 @@
     transform: translateX(100%);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .sk::after {
-    animation: none;
-    opacity: 0;
-  }
-}
-
 .sk-line {
   height: 12px;
   border-radius: 6px;
-}
-.sk-title {
-  height: 30px;
-  border-radius: 10px;
-}
-.sk-pill {
-  border-radius: var(--r-pill);
 }
 .sk-round {
   border-radius: 50%;
@@ -51,45 +44,66 @@
   display: grid;
   gap: 8px;
 }
-
-/* Blocs qui occupent la place d'éléments dont le gabarit est défini ailleurs */
-.sk-preview {
-  width: 100%;
-  height: 340px;
-  border-radius: 0;
-}
-.race-row .sk-preview {
-  width: 60px;
-  height: 60px;
-  border-radius: 12px;
-}
-.library-item .sk-preview {
-  width: 72px;
-  height: 72px;
-  border-radius: 12px;
-}
 .sk-map {
   background: var(--map-bg);
 }
 .sk-map::after {
   opacity: 0.2;
 }
-.sk-chart {
-  height: 124px;
-}
 .sk-note {
   margin: 12px 0 0;
   text-align: center;
 }
 
-/* Ces zones gardent la forme de leur contenu final */
-.sk-region .stat strong {
-  display: block;
+/* ---------- Texte fantôme : le vrai texte donne sa taille à la boîte, seule la barre grise se voit ---------- */
+.sk-t {
+  /* Barre de 0,85 em centrée dans la boîte du texte : elle ne dépasse jamais sur la ligne voisine,
+     même quand le line-height est serré (titres, grosses valeurs) */
+  background: linear-gradient(90deg, var(--sk-base) 35%, var(--sk-shine) 50%, var(--sk-base) 65%) 100% 50% / 300% 0.85em no-repeat;
+  color: transparent !important;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  animation: sk-slide 1.6s var(--ease, ease-in-out) infinite;
+  pointer-events: none;
+  user-select: none;
 }
-.sk-region .season .stat > strong {
-  line-height: 1.2;
+.sk-t * {
+  color: transparent !important;
 }
-.sk-region .race-row {
+@keyframes sk-slide {
+  to {
+    background-position: 0 50%;
+  }
+}
+
+/* ---------- Contrôles fantômes : vrai bouton (mêmes règles de taille), désactivé, contenu masqué ---------- */
+.sk-ctl {
+  position: relative;
+  overflow: hidden;
+  border-color: transparent !important;
+  background: var(--sk-base) !important;
+  box-shadow: none !important;
+  color: transparent !important;
+  opacity: 1 !important;
+  pointer-events: none;
+  user-select: none;
+}
+.sk-ctl > * {
+  visibility: hidden;
+}
+.sk-ico {
+  display: inline-block;
+  flex: none;
+}
+.sk-dot {
+  background: var(--sk-base);
+}
+.sk-region button:disabled {
+  opacity: 1;
+}
+.sk-region a,
+.sk-region .race-row,
+.sk-region .feature {
   pointer-events: none;
 }
 .sk-region .race-row:hover {
@@ -98,28 +112,50 @@
 .sk-region .feature:hover {
   border-color: var(--hairline);
 }
-.sk-region .feature {
-  min-height: 340px;
+
+/* Champs fantômes : même gabarit que les vrais (hauteur, marges, largeur du plus long libellé) */
+.sk-input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 10px;
+}
+.sk-select {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 34px 0 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  white-space: nowrap;
 }
 @media (max-width: 720px) {
-  .sk-preview {
-    height: 220px;
-  }
-  .sk-region .feature {
-    min-height: 0;
-  }
-  .race-row .sk-metrics {
-    display: none;
+  .sk-select {
+    flex: 1 1 140px;
   }
 }
-.sk-metrics {
-  display: flex;
-  gap: 32px;
+/* Titre de la régate (champ de saisie réel : mêmes marges et même hauteur de ligne) */
+.sk-title-input {
+  margin: 0 -8px;
+  padding: 2px 8px;
+  font-size: clamp(22px, 3vw, 30px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.022em;
 }
-.sk-metrics > div {
-  display: grid;
-  gap: 6px;
-  min-width: 74px;
+
+/* ---------- Mise en page ---------- */
+/* Les enfants du squelette se placent comme ceux de la vraie page (grilles .compare, .account, .view…) */
+.sk-wrap {
+  display: contents;
+}
+/* Réserve la place de la page pendant le délai d'affichage du squelette : le pied de page ne bouge pas */
+.sk-wait {
+  min-height: 60vh;
+}
+.boot .sk-wait {
+  min-height: 0;
 }
 
 /* Indicateur de progression d'un import */
@@ -166,125 +202,27 @@
   background: var(--tint);
 }
 
-/* Écran de démarrage : logo réel, navigation et avatar en squelette, contenu en squelette */
+/* ---------- Squelette de démarrage (index.html et App.jsx) ----------
+   Le logo est réel et visible tout de suite. Navigation, avatar et page n'apparaissent qu'au bout de 200 ms
+   (la classe sk-on est posée par index.html) : si l'application démarre plus vite, ils ne s'affichent jamais. */
 .boot-shell .topbar {
   pointer-events: none;
 }
-/* Pastilles de navigation : même gabarit que `.nav a` (shell.css), libellé et icône invisibles mais présents */
-.sk-nav .sk {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex: none;
-  height: 40px;
-  padding: 0 16px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.sk-nav .sk > * {
-  visibility: hidden;
-}
-.sk-nav .sk > i {
-  width: 18px;
-  height: 18px;
-}
 @media (max-width: 720px) {
-  .sk-nav .sk {
-    flex-direction: column;
-    justify-content: center;
-    gap: 2px;
-    min-width: 92px;
-    height: 54px;
-    padding: 0 14px;
-    font-size: 11px;
-  }
   .boot-shell .account-side {
     margin-left: auto;
   }
 }
-
-/* Bandeau de synchronisation : texte invisible (hauteur exacte), seules les barres grises se voient */
-.sk-banner .sync-badge {
-  position: relative;
-}
-.sk-banner .sync-badge > :not(.sk) {
+html:not(.sk-on) .boot-shell .nav,
+html:not(.sk-on) .boot-shell .account-side,
+html:not(.sk-on) .boot-shell main {
   visibility: hidden;
-}
-.sk-banner .sk-banner-bar {
-  position: absolute;
-  top: 50%;
-  left: 4px;
-  width: min(230px, 80%);
-  height: 12px;
-  transform: translateY(-50%);
-}
-.sk-banner .sk-banner-bar + .sk-banner-bar,
-.sk-banner-guest .sk-banner-bar {
-  transform: none;
-  left: 0;
-  width: 100%;
-}
-/* Bandeau « sans compte » : le vrai texte occupe la place, des barres le recouvrent */
-.sk-banner-text {
-  position: relative;
-}
-.sk-banner-text > :not(.sk) {
-  visibility: hidden;
-}
-@media (max-width: 720px) {
-  .sk-banner > .sk-round {
-    display: none;
-  }
 }
 
-/* Badge « données locales » et bouton Google de la barre du haut (mode sans compte) : même gabarit que les vrais */
-.sk-local {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  padding: 0 12px;
-  font-size: var(--fs-footnote);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.sk-google {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  min-height: 48px;
-  padding: 0 22px;
-  font-weight: 650;
-  white-space: nowrap;
-}
-.sk-google.small {
-  min-height: 40px;
-  padding: 0 16px;
-  font-size: var(--fs-footnote);
-}
-.sk-local > *,
-.sk-google > * {
-  visibility: hidden;
-}
-.sk-local > i {
-  width: 16px;
-  height: 16px;
-}
-.sk-google > i {
-  width: 20px;
-  height: 20px;
-}
-@media (max-width: 720px) {
-  .sk-local {
-    padding: 0 8px;
-  }
-  .sk-local > span {
-    display: none;
-  }
-  .sk-banner-guest .sk-google {
-    width: 100%;
-  }
+/* Rechargement sur une autre page que l'accueil : le squelette statique (accueil) serait faux, seule la barre
+   est montrée ; le squelette de la bonne page est dessiné par React */
+html.sk-route #boot-shell main {
+  visibility: hidden !important;
 }
 
 /* Squelette statique d'index.html : une seule des deux variantes (compte / sans compte) est affichée */
@@ -294,11 +232,24 @@ html.is-guest .boot-shell .sk-account-only {
 }
 
 /* Le squelette statique d'index.html est remplacé par celui de React : pas d'apparition en fondu au passage */
-.boot-shell .page {
+.boot-shell .page,
+.page.no-rise {
   animation: none;
 }
 /* Rend visible le squelette statique : cette règle n'existe que si la feuille de style est chargée,
    donc il ne s'affiche jamais sans mise en forme */
 html.has-shell #boot-shell {
   visibility: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk::after,
+  .sk-ctl::after {
+    animation: none;
+    opacity: 0;
+  }
+  .sk-t {
+    animation: none;
+    background: linear-gradient(var(--sk-base), var(--sk-base)) 0 50% / 100% 0.85em no-repeat;
+  }
 }
