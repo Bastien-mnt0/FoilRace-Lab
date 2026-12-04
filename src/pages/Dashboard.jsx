@@ -15,7 +15,8 @@ import { cloudConfigured } from '../lib/cloud/config.js'
 import { exportRace, PRIVACY_NOTE } from '../lib/files.js'
 import { notify } from '../lib/notify.js'
 import { duplicateRace } from '../lib/race.js'
-import { importGpx } from '../lib/importer.js'
+import { importGpx, isAbort } from '../lib/importer.js'
+import { readFileText } from '../lib/fileRead.js'
 import { deleteRace, getRace, listRaceHeads, saveRace, subscribeChanges } from '../lib/storage.js'
 import { loadDemo } from '../lib/demo.js'
 import { askConfirm, askText } from '../lib/dialog.js'
@@ -40,6 +41,7 @@ export default function Dashboard() {
   const [demo, setDemo] = useState(null)
   const [progress, setProgress] = useState(null) // import en cours : { name, index, total, phase, value }
   const mounted = useRef(true)
+  const cancel = useRef(null)
   useEffect(() => {
     mounted.current = true
     return () => {
@@ -105,7 +107,7 @@ export default function Dashboard() {
   const restoreBackup = async (file) => {
     const { parseBackup, MAX_BACKUP_SIZE } = await import('../lib/backup.js')
     if (file.size > MAX_BACKUP_SIZE) throw new Error('Fichier trop volumineux.')
-    let race = parseBackup(await file.text())
+    let race = parseBackup(await readFileText(file))
     const existing = await getRace(race.id)
     if (
       existing &&
@@ -123,36 +125,52 @@ export default function Dashboard() {
     return race
   }
 
+  const cancelImport = () => cancel.current?.abort()
+
   const handleFiles = async (files) => {
-    if (!files.length) return
+    if (!files.length || busy) return
     setBusy(true)
+    setErrors([])
     const failures = []
     const imported = []
     let restored = 0
-    for (const [index, file] of files.entries()) {
-      setProgress({ name: file.name, index, total: files.length, phase: 'read', value: 0 })
-      try {
-        const isBackup = /\.json$/i.test(file.name)
-        let race
-        if (isBackup) {
-          race = await restoreBackup(file)
-          restored += 1
-        } else {
-          const read = await importGpx(file, {
-            onProgress: ({ phase, value }) => mounted.current && setProgress({ name: file.name, index, total: files.length, phase, value }),
-          })
-          race = read.race
-          await local.putSource(race.id, read.text) // fichier GPX d'origine, conservé tel quel
-          await saveRace(race)
+    const controller = new AbortController()
+    cancel.current = controller
+    try {
+      for (const [index, file] of files.entries()) {
+        if (controller.signal.aborted) break
+        setProgress({ name: file.name, index, total: files.length, phase: 'read', value: 0 })
+        try {
+          const isBackup = /\.json$/i.test(file.name)
+          let race
+          if (isBackup) {
+            race = await restoreBackup(file)
+            restored += 1
+          } else {
+            const read = await importGpx(file, {
+              signal: controller.signal,
+              onProgress: ({ phase, value }) => mounted.current && setProgress({ name: file.name, index, total: files.length, phase, value }),
+            })
+            race = read.race
+            await local.putSource(race.id, read.text) // fichier GPX d'origine, conservé tel quel
+            await saveRace(race)
+          }
+          imported.push(race.id)
+        } catch (error) {
+          if (isAbort(error)) break
+          failures.push(`${file.name} : ${error?.message || 'import impossible.'}`)
         }
-        imported.push(race.id)
-      } catch (error) {
-        failures.push(`${file.name} : ${error?.message || 'import impossible.'}`)
+      }
+    } finally {
+      // Quoi qu'il arrive, l'interface sort de l'état « import en cours »
+      cancel.current = null
+      if (mounted.current) {
+        setProgress(null)
+        setBusy(false)
       }
     }
-    setProgress(null)
-    setErrors(failures)
-    setBusy(false)
+    if (mounted.current) setErrors(failures)
+    if (controller.signal.aborted) notify('Import annulé.')
     if (restored) notify(restored === 1 ? 'Régate restaurée depuis la sauvegarde.' : `${restored} régates restaurées.`)
     // L'import tourne en arrière-plan : si l'utilisateur a changé de page entre-temps, on ne le redirige pas.
     if (!mounted.current) {
@@ -235,6 +253,9 @@ export default function Dashboard() {
         value={progress.phase === 'read' ? undefined : Math.round(progress.value * 100)}
         aria-label={`Import de ${progress.name}`}
       />
+      <button type="button" className="ghost import-cancel" onClick={cancelImport}>
+        Annuler l’import
+      </button>
     </div>
   )
 

@@ -26,6 +26,25 @@
   padding: 0 16px;
   font-size: var(--fs-footnote);
 }
+.google-button svg {
+  flex: none;
+}
+/* Libellé court dans l'en-tête des petits écrans : « Se connecter » (le « G » indique le fournisseur) */
+.google-button .gb-short {
+  display: none;
+}
+@media (max-width: 520px) {
+  .google-button.small {
+    gap: 8px;
+    padding: 0 14px;
+  }
+  .google-button.small .gb-full {
+    display: none;
+  }
+  .google-button.small .gb-short {
+    display: inline;
+  }
+}
 
 /* ---------- Menu du compte ---------- */
 .account-menu {
@@ -175,12 +194,17 @@
 .cloud-banner > .icon {
   color: var(--tint);
 }
+.cloud-banner > * {
+  min-width: 0;
+}
 .cloud-banner strong {
   display: block;
   margin-bottom: 2px;
+  overflow-wrap: anywhere;
 }
 .cloud-banner p {
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: var(--fs-footnote);
   line-height: 1.5;
 }
@@ -501,7 +525,9 @@
 .account-side {
   display: flex;
   align-items: center;
+  flex: 0 1 auto;
   gap: 10px;
+  min-width: 0;
 }
 @media (max-width: 720px) {
   .local-badge span {
@@ -509,6 +535,10 @@
   }
   .local-badge {
     padding: 0 8px;
+  }
+  .account-side {
+    gap: 8px;
+    margin-left: auto;
   }
 }
 

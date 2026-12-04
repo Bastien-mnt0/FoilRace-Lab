@@ -14,9 +14,22 @@ const GoogleLogo = () => (
 export default function GoogleButton({ className = '' }) {
   const { busy } = useAuth()
   return (
-    <button type="button" className={`google-button ${className}`} onClick={signInWithGoogle} disabled={busy}>
+    <button
+      type="button"
+      className={`google-button ${className}`}
+      onClick={signInWithGoogle}
+      disabled={busy}
+      aria-label={busy ? 'Connexion en cours' : 'Se connecter avec Google'}
+    >
       <GoogleLogo />
-      <span>{busy ? 'Connexion…' : 'Se connecter avec Google'}</span>
+      {busy ? (
+        <span>Connexion…</span>
+      ) : (
+        <>
+          <span className="gb-full">Se connecter avec Google</span>
+          <span className="gb-short">Se connecter</span>
+        </>
+      )}
     </button>
   )
 }

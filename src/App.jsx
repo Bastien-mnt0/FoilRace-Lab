@@ -36,6 +36,10 @@ const Account = lazy(loadAccount)
 // Une fois l'application affichée, les pages les plus probables sont préchargées pendant les temps morts.
 const whenIdle = (task) => ('requestIdleCallback' in window ? requestIdleCallback(task, { timeout: 4000 }) : setTimeout(task, 1500))
 
+// Vrai dès que l'utilisateur a changé de page (le listener est posé à l'import, avant tout rendu React).
+let navigated = false
+if (typeof window !== 'undefined') window.addEventListener('hashchange', () => { navigated = true })
+
 export default function App() {
   const route = useHashRoute()
   const { phase, uid } = useSession()
@@ -45,15 +49,14 @@ export default function App() {
     bootCloud()
   }, [])
 
-  // Première page affichée (ouverture ou rechargement) : pas de fondu d'entrée. Un squelette est peut-être déjà
-  // à l'écran, le fondu le ferait disparaître puis réapparaître.
+  // Fondu d'entrée uniquement après une vraie navigation de l'utilisateur. Au démarrage (ouverture ou rechargement),
+  // la page prend la place d'un squelette déjà à l'écran : un fondu le ferait disparaître puis réapparaître, et la
+  // clé de page peut changer plusieurs fois pendant le démarrage (vérification de session, espace du compte).
+  // Le choix est figé pour chaque clé : la classe ne change pas pendant la vie de la page (l'animation ne repart pas).
   const pageKey = `${phase}:${uid ?? ''}:${raceId ?? route}`
-  const firstPage = useRef(null)
-  if (firstPage.current === null && phase !== 'booting') firstPage.current = pageKey
-  const noRise = firstPage.current === pageKey
-  useEffect(() => {
-    if (firstPage.current !== null && firstPage.current !== pageKey) firstPage.current = ''
-  }, [pageKey])
+  const entry = useRef({ key: null, noRise: true })
+  if (entry.current.key !== pageKey) entry.current = { key: pageKey, noRise: !navigated }
+  const noRise = entry.current.noRise
 
   const interactive = phase === 'guest' || phase === 'account'
   useEffect(() => {

@@ -3,8 +3,9 @@ import { buildTrack } from './track.js'
 import { summarize } from './stats.js'
 import { DEFAULT_UNCERTAINTY } from './quality.js'
 import { cleanLabel } from './text.js'
+import { MAX_FILE_SIZE, assertTextual, checkImportFile, decodeText, readFileText } from './fileRead.js'
 
-export const MAX_FILE_SIZE = 25 * 1024 * 1024
+export { MAX_FILE_SIZE }
 export const DEFAULT_RADIUS = 30
 
 export function preview(samples, size = 120) {
@@ -65,16 +66,22 @@ export const upgradeRace = (race) => ({
   ),
 })
 
-export function checkGpxFile(file) {
-  if (!/\.gpx$/i.test(file.name)) throw new Error('Seuls les fichiers .gpx sont acceptés.')
-  if (file.size > MAX_FILE_SIZE) throw new Error('Fichier trop volumineux (25 Mo maximum).')
-}
+// Validation avant lecture : taille, fichier vide, format manifestement étranger. Ni l'extension « .gpx » ni le type MIME
+// ne sont exigés (iOS les renseigne mal) : le contenu est vérifié par l'analyseur XML.
+export const checkGpxFile = checkImportFile
 
 // Renvoie aussi le texte du GPX : il est conservé tel quel (fichier d'origine) pour une analyse ultérieure.
 export async function readGpxFile(file) {
   checkGpxFile(file)
-  const text = await file.text()
+  const text = await readFileText(file)
   return { race: createRace(text, file.name), text }
+}
+
+// Même chose à partir d'octets déjà lus (fil principal, repli quand le Web Worker est indisponible).
+export function readGpxBuffer(buffer, fileName) {
+  assertTextual(buffer)
+  const text = decodeText(buffer)
+  return { race: createRace(text, fileName), text }
 }
 
 export async function importFile(file) {
