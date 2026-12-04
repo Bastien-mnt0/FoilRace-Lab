@@ -11,6 +11,7 @@ import { useHashRoute } from './hooks/useHashRoute.js'
 import { useSession } from './hooks/useSession.js'
 import LoginPage from './components/cloud/LoginPage.jsx'
 import LocalBadge from './components/cloud/LocalBadge.jsx'
+import ModeToggle from './components/ui/ModeToggle.jsx'
 import {
   AccountSkeleton,
   AnalysisSkeleton,
@@ -196,6 +197,7 @@ export default function App() {
           </a>
         </nav>
         <div className="account-side">
+          <ModeToggle />
           {phase === 'guest' && <LocalBadge />}
           {cloudConfigured && <AccountMenu />}
         </div>

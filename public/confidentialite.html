@@ -56,9 +56,9 @@
               <td>Jusqu’à suppression de la régate ou du compte par vous. Une régate supprimée laisse un marqueur technique minimal (identifiant, date) tant que le compte existe. Aucune suppression automatique en cas d’inactivité : vos données restent jusqu’à ce que vous les supprimiez, ou que vous demandiez leur suppression par e-mail. Selon Google, Firebase Authentication conserve les adresses IP journalisées quelques semaines ; après suppression du compte, les autres données d’authentification sont effacées des systèmes actifs et des sauvegardes sous 180 jours (<a href="https://firebase.google.com/support/privacy">source</a>).</td>
             </tr>
             <tr>
-              <th scope="row">C. Météo historique (à la demande)</th>
+              <th scope="row">C. Météo historique (à la demande, ou automatique en mode Basique)</th>
               <td>Dates de la sortie et position moyenne de la trace arrondie à 0,01° (environ 1 km), envoyées à Open-Meteo. Comme pour toute requête, Open-Meteo reçoit aussi votre adresse IP et des informations techniques du navigateur.</td>
-              <td>Récupérer le vent et la météo de la période, uniquement quand vous cliquez sur le bouton correspondant. Aucune trace complète n’est envoyée.</td>
+              <td>Récupérer le vent et la météo de la période : quand vous cliquez sur le bouton correspondant (mode Avancé), ou automatiquement à l’ouverture d’une analyse en mode Basique, tant que la régate n’a pas encore de données météo. Aucune trace complète n’est envoyée.</td>
               <td>Open-Meteo, responsable de ses propres traitements (<a href="https://open-meteo.com/en/terms">conditions</a>). L’éditeur ne reçoit pas ces requêtes.</td>
               <td>Selon Open-Meteo (OpenMeteo GmbH) : journaux du serveur, pouvant contenir les coordonnées transmises et l’adresse IP, supprimés après 90 jours (<a href="https://open-meteo.com/en/terms">conditions d’Open-Meteo</a>, consultées le 30 novembre 2026).</td>
             </tr>

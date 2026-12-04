@@ -59,6 +59,7 @@ export default function RaceMap({
   onMoveMark,
   onMoveLine,
   readOnly = false,
+  endpoints = false,
   children,
 }) {
   const container = useRef(null)
@@ -197,6 +198,18 @@ export default function RaceMap({
     if (pending) {
       L.circle([pending.lat, pending.lon], { radius: 4, color: COLORS.pending, interactive: false }).addTo(group)
     }
+    if (endpoints) {
+      for (const [sample, name, label, kind] of [
+        [samples[0], 'Départ', 'D', 'start'],
+        [samples.at(-1), 'Arrivée', 'A', 'finish'],
+      ]) {
+        L.marker([sample.lat, sample.lon], {
+          icon: markIcon(label, false, ` track-end ${kind}`),
+          interactive: false,
+          title: name,
+        }).addTo(group)
+      }
+    }
     race.marks.forEach((mark, i) => {
       const active = mark.id === nextMarkId
       L.circle([mark.lat, mark.lon], {
@@ -216,7 +229,7 @@ export default function RaceMap({
         handlers.current.onMoveMark(mark.id, { lat, lon: lng })
       })
     })
-  }, [samples, race.marks, race.course, race.radius, race.startLine, race.finishLine, pending, nextMarkId, readOnly])
+  }, [samples, race.marks, race.course, race.radius, race.startLine, race.finishLine, pending, nextMarkId, readOnly, endpoints])
 
   return (
     <div className={`map-frame${placing ? ' placing' : ''}`}>

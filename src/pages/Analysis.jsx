@@ -1,5 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import ReplaySection from '../components/analysis/ReplaySection.jsx'
+import BasicSection from '../components/analysis/BasicSection.jsx'
+import { useViewLevel } from '../hooks/useViewLevel.js'
+import { useAutoWind } from '../hooks/useAutoWind.js'
 import { AnalysisSkeleton, Deferred, SectionSkeleton, SkWait } from '../components/ui/Skeleton.jsx'
 import { useSkeletonGate } from '../hooks/useSkeletonGate.js'
 import { useAnalysisSeed } from '../hooks/useAnalysisSeed.js'
@@ -81,6 +84,9 @@ function Workspace({ race, error, update, cached }) {
   const end = samples[samples.length - 1].t
   const replay = useReplay(start, end)
   const [section, setSection] = useState('overview')
+  // Niveau d'affichage : ne change que la présentation. Les calculs, la trace et la sauvegarde restent les mêmes.
+  const { basic, setLevel } = useViewLevel()
+  const autoWind = useAutoWind(race, samples, update, basic)
   const [placing, setPlacing] = useState(null)
   const [lineStart, setLineStart] = useState(null)
 
@@ -101,7 +107,7 @@ function Workspace({ race, error, update, cached }) {
 
   const { toggle, pause } = replay
   useEffect(() => {
-    if (section !== 'overview') return undefined
+    if (!basic && section !== 'overview') return undefined
     const onKey = (event) => {
       if (event.code !== 'Space' || event.target.closest('input, select, button, a, textarea, summary')) return
       event.preventDefault()
@@ -109,7 +115,7 @@ function Workspace({ race, error, update, cached }) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [toggle, section])
+  }, [toggle, section, basic])
 
   const go = useCallback(
     (key) => {
@@ -188,6 +194,7 @@ function Workspace({ race, error, update, cached }) {
         </p>
       )}
 
+      {!basic && (
       <div
         className="section-nav"
         role="tablist"
@@ -221,7 +228,25 @@ function Workspace({ race, error, update, cached }) {
           </button>
         ))}
       </div>
+      )}
 
+      {basic ? (
+        <div className="section-body">
+          <BasicSection
+            race={race}
+            result={result}
+            samples={samples}
+            position={position}
+            replay={replay}
+            start={start}
+            end={end}
+            windNow={windNow}
+            performance={performance}
+            autoWind={autoWind}
+            onAdvanced={() => setLevel('advanced')}
+          />
+        </div>
+      ) : (
       <div role="tabpanel" id="analysis-panel" aria-labelledby={`tab-${section}`} key={section} className="section-body">
         {section === 'overview' && (
           <ReplaySection
@@ -265,6 +290,7 @@ function Workspace({ race, error, update, cached }) {
           {section === 'comparison' && <ComparisonSection race={race} result={result} />}
         </Suspense>
       </div>
+      )}
     </div>
   )
 }

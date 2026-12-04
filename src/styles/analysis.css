@@ -874,3 +874,71 @@
   max-height: 240px;
   margin-inline: auto;
 }
+
+/* ---------- Mode Basique ---------- */
+
+.stat-sub {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-2);
+  font-size: var(--fs-footnote);
+  font-style: normal;
+}
+.basic-view .kpis {
+  margin-top: 0;
+}
+.basic-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md, 14px);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: var(--fs-footnote);
+}
+.basic-note .icon {
+  flex: none;
+  color: var(--tint);
+}
+.basic-note.error {
+  border-color: var(--hairline-strong);
+}
+.basic-note.error button {
+  flex: none;
+  margin-left: auto;
+}
+.basic-list,
+.basic-summary {
+  display: grid;
+  gap: 12px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.basic-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.basic-list li > span {
+  display: grid;
+}
+.basic-list small {
+  color: var(--text-2);
+}
+.basic-summary {
+  margin-bottom: 16px;
+  line-height: 1.45;
+}
+.mark-icon.track-end.start span {
+  background: #34d27b;
+  color: #032313;
+}
+.mark-icon.track-end.finish span {
+  background: #f4f8fb;
+  color: #06202f;
+}
