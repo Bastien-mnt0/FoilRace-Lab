@@ -333,3 +333,34 @@ body::before {
   transform: none;
   opacity: 1;
 }
+
+/* Sans compte, petit écran : logo + bascule Basique/Avancé + indicateur local + connexion ne tiennent pas avec le nom
+   écrit. Le nom passe en lecture d'écran seulement (le lien garde son aria-label) et tout reste sur une seule ligne,
+   le logo ne descend plus seul sur sa propre ligne. */
+@media (max-width: 560px) {
+  .topbar:has(.local-badge) {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .topbar:has(.local-badge) .brand {
+    flex: none;
+  }
+  .topbar:has(.local-badge) .brand span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .topbar:has(.local-badge) .account-side {
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+}
+@media (max-width: 400px) {
+  .topbar:has(.local-badge) .mode-toggle {
+    font-size: 12px;
+  }
+}

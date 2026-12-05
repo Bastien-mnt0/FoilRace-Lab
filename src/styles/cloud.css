@@ -545,3 +545,32 @@
 .boot {
   min-height: 100dvh;
 }
+
+/* Bannière « sans compte » : texte toujours aligné à gauche (le hero centre tout), lisible sur mobile */
+.cloud-banner {
+  text-align: left;
+}
+.cloud-banner strong {
+  font-size: 15px;
+  line-height: 1.35;
+  margin-bottom: 6px;
+}
+.cloud-banner p {
+  max-width: 62ch;
+  color: var(--text-2);
+  font-size: 13.5px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.cloud-banner p a {
+  white-space: nowrap;
+}
+@media (max-width: 720px) {
+  .cloud-banner {
+    padding: 18px;
+  }
+  .cloud-banner .google-button {
+    min-height: 48px;
+    justify-content: center;
+  }
+}

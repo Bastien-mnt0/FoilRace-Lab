@@ -729,3 +729,84 @@
     position: relative;
   }
 }
+
+.legend-head {
+  align-items: center;
+}
+.legend-buttons {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+.legend-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--map-text);
+}
+.legend-close[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.legend-close:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.legend-pill {
+  position: absolute;
+  bottom: 106px;
+  left: 12px;
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--map-edge);
+  border-radius: var(--r-pill);
+  background: var(--map-glass);
+  color: var(--map-text);
+  font-size: 12.5px;
+  font-weight: 650;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+@media (max-width: 720px) {
+  .legend-pill {
+    bottom: 58px;
+    left: 10px;
+    min-height: 44px;
+  }
+  .legend-close {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+.speed-legend .legend-head strong {
+  white-space: nowrap;
+}
+.speed-legend .legend-mode {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* La légende ne doit jamais déborder de sa bulle : une seule colonne qui peut rétrécir */
+.speed-legend {
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+.speed-legend > * {
+  min-width: 0;
+}
+.speed-legend .legend-head {
+  min-width: 0;
+  gap: 6px;
+}
+.speed-legend .legend-ticks span {
+  min-width: 0;
+}
