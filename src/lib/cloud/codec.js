@@ -4,7 +4,7 @@ import { isTime } from '../text.js'
 // Format des données cloud (à incrémenter si la structure des documents change).
 export const SCHEMA_VERSION = 1
 // À incrémenter dès qu'un algorithme d'analyse change : les analyses sauvegardées sont alors recalculées.
-export const ANALYSIS_VERSION = 1
+export const ANALYSIS_VERSION = 2
 
 // ---------- Empreintes ----------
 

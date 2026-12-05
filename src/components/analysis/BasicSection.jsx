@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { intervalEvent } from '../../lib/events.js'
 import RaceMap from '../RaceMap.jsx'
 import ReplayControls from '../ReplayControls.jsx'
 import SpeedChart from '../SpeedChart.jsx'
@@ -100,7 +101,7 @@ function buildSummary({ stats, maneuvers, overview, best, counts, status }) {
 }
 
 export default function BasicSection({
-  race, result, samples, position, replay, start, end, windNow, performance, autoWind, onAdvanced,
+  race, result, samples, position, replay, start, end, windNow, performance, autoWind, onAdvanced, trackView, onShow,
 }) {
   const { stats, maneuvers, conditions, analysis } = result
   const { weather } = race
@@ -151,6 +152,7 @@ export default function BasicSection({
             current={null}
             readOnly
             endpoints
+            track={trackView}
             onPlace={() => {}}
             onMoveMark={() => {}}
             onMoveLine={() => {}}
@@ -220,7 +222,7 @@ export default function BasicSection({
                       <strong>{formatSpeed(item.speed)}</strong>
                       <small>{item.label}</small>
                     </span>
-                    <button onClick={() => replay.seek(item.start)} aria-label={`Voir ${item.label.toLowerCase()} dans le replay`}>
+                    <button onClick={() => onShow(intervalEvent('portion', item.start, item.start + item.seconds * 1000, item.label))} aria-label={`Voir ${item.label.toLowerCase()} sur le parcours`}>
                       Voir à {formatTime(item.start)}
                     </button>
                   </li>

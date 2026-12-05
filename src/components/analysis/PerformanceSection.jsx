@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import TrackLink from '../TrackLink.jsx'
+import { intervalEvent } from '../../lib/events.js'
 import Stat from '../Stat.jsx'
 import StatsPanel from '../StatsPanel.jsx'
 import SummaryPanel from '../SummaryPanel.jsx'
@@ -242,9 +244,13 @@ function Boards({ performance, onShow }) {
                 <Stat label="Angle" value={formatAngle(board.angle)} />
                 <Stat label={board.kind === 'reach' ? 'Distance' : 'VMG'} value={board.vmg === null ? `${Math.round(board.distance)} m` : formatSpeed(board.vmg)} />
               </div>
-              <button className="link" onClick={() => onShow(board.from)}>
-                Voir au replay à {formatTime(board.from)}
-              </button>
+              <TrackLink
+                className="link"
+                onShow={onShow}
+                target={intervalEvent('board', board.from, board.to, `Bord ${i + 1} · ${KIND_LABEL[board.kind]}`)}
+              >
+                Voir sur le parcours · {formatTime(board.from)}
+              </TrackLink>
             </li>
           ))}
         </ul>

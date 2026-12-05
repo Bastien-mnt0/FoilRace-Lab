@@ -38,10 +38,10 @@ function Profile({ series, maneuver }) {
   )
 }
 
-export default function ManeuverProfile({ series, maneuver }) {
-  const [open, setOpen] = useState(false)
+export default function ManeuverProfile({ series, maneuver, defaultOpen = false }) {
+  const [open, setOpen] = useState(defaultOpen)
   return (
-    <details onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <details open={defaultOpen || undefined} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>Profil de vitesse</summary>
       {open && <Profile series={series} maneuver={maneuver} />}
     </details>

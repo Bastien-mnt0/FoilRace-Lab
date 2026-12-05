@@ -172,12 +172,15 @@ test('temps par bord entre manœuvres et points forts sans données suffisantes'
   assert.equal(boards(result).length, 2)
   near(boards(result).reduce((sum, item) => sum + item.seconds, 0), 128, 0.1)
   const short = buildInsights(analyzeRace(race(synthetic([[45, 6, 30]]))))
-  assert.deepEqual(short, { strengths: [], improvements: [] })
+  assert.deepEqual(short.strengths, [])
+  assert.deepEqual(short.improvements, [])
+  assert.deepEqual(short.improvementEvents, [])
 })
 
 test('points faibles : asymétrie de VMG au près', () => {
   const result = analyzeRace(race(synthetic([[45, 6, 90], [315, 4.5, 90]])))
-  const { strengths, improvements } = buildInsights(result)
+  const { strengths, improvements, improvementEvents } = buildInsights(result)
+  assert.equal(improvementEvents.length, improvements.length)
   assert.ok(strengths.some((text) => text.includes('bâbord')))
   assert.ok(improvements.some((text) => text.includes('tribord') && text.includes('réglage du vent')))
 })

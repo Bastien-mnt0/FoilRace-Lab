@@ -45,12 +45,27 @@
   cursor: crosshair;
 }
 
-.leaflet-control-scale-line {
-  border-color: rgba(255, 255, 255, 0.55);
-  background: transparent;
-  color: var(--map-text-2);
-  font-size: 10px;
-  text-shadow: 0 1px 3px #000;
+.leaflet-control-scale {
+  margin: 0 0 10px 12px !important;
+}
+.leaflet-container .leaflet-control-scale-line {
+  box-sizing: content-box;
+  padding: 0 6px 1px;
+  border: 2px solid #000;
+  border-top: none;
+  border-radius: 0;
+  background: transparent !important;
+  color: #000;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  /* Leaflet ajoute par défaut une ombre blanche au texte et un fond blanc */
+  text-shadow: none !important;
+  box-shadow: none;
+  filter: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .leaflet-control-attribution {
   border-radius: 10px 0 0 0;
@@ -236,16 +251,62 @@
   margin-left: auto;
   font-size: 12px;
 }
-.replay select {
-  min-height: 36px;
-  padding-left: 12px;
-  border-radius: var(--r-pill);
-  background-color: rgba(255, 255, 255, 0.1);
-  font-size: 13px;
-  font-weight: 600;
+.rate-menu {
+  position: relative;
 }
-.replay select option {
-  color: #07202f;
+.rate-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px 0 14px;
+  border: 1px solid var(--map-edge);
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--map-text);
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.rate-button[aria-expanded='true'] {
+  border-color: var(--map-tint);
+}
+.rate-list {
+  position: fixed;
+  z-index: 3000;
+  display: grid;
+  gap: 2px;
+  min-width: 104px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--map-edge);
+  border-radius: 16px;
+  background: rgba(8, 24, 38, 0.92);
+  list-style: none;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+  transform: translateX(-50%);
+}
+.rate-list button {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--map-text);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.rate-list button:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.rate-list button.on {
+  background: var(--map-tint);
+  color: #02181c;
 }
 
 /* ---------- Marqueurs ---------- */
@@ -375,10 +436,13 @@
   .replay-time small {
     display: none;
   }
-  .replay select {
+  .rate-button {
     min-width: 72px;
     min-height: 44px;
-    margin: 0;
+    justify-content: center;
+  }
+  .rate-list button {
+    min-height: 44px;
   }
   .dial {
     padding: 4px 12px 4px 4px;
@@ -393,5 +457,275 @@
   .live {
     grid-template-columns: minmax(0, 1fr);
     padding: 18px 18px 20px;
+  }
+}
+
+/* ---------- Calques : coloration selon la vitesse, chutes, manœuvres ---------- */
+
+.speed-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.map-layers {
+  position: absolute;
+  top: 190px;
+  left: 12px;
+  z-index: 1000;
+  display: grid;
+  gap: 8px;
+}
+.layer-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 14px 0 11px;
+  border: 1px solid var(--map-edge);
+  border-radius: var(--r-pill);
+  background: var(--map-glass);
+  color: var(--map-text);
+  font-size: 13px;
+  font-weight: 600;
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+}
+.layer-btn.on {
+  border-color: var(--map-tint);
+  background: var(--map-tint);
+  color: #02181c;
+}
+.layer-count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.2);
+  font-size: 11px;
+  text-align: center;
+}
+.layer-btn.on .layer-count {
+  background: rgba(2, 24, 28, 0.2);
+}
+.speed-legend {
+  position: absolute;
+  bottom: 106px;
+  left: 12px;
+  z-index: 1000;
+  display: grid;
+  gap: 5px;
+  width: min(250px, calc(100% - 24px));
+  padding: 10px 12px;
+  border: 1px solid var(--map-edge);
+  border-radius: 16px;
+  background: var(--map-glass);
+  color: var(--map-text);
+  font-size: 12px;
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+}
+.legend-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.legend-mode {
+  color: var(--map-text-2);
+  font-size: 11px;
+}
+.legend-bar {
+  height: 10px;
+  border-radius: 6px;
+}
+.legend-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+.legend-text {
+  margin: 0;
+  color: var(--map-text-2);
+  font-size: 11px;
+  line-height: 1.35;
+}
+.legend-actions,
+.legend-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.legend-edit label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.legend-edit input {
+  width: 56px;
+  min-height: 34px;
+  padding: 0 6px;
+  text-align: center;
+}
+.legend-edit button,
+.legend-actions button {
+  min-height: 34px;
+}
+.focus-chip {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 270px);
+  padding: 4px 4px 4px 14px;
+  border: 1px solid var(--map-edge);
+  border-radius: var(--r-pill);
+  background: var(--map-glass);
+  color: var(--map-text);
+  font-size: 13px;
+  font-weight: 600;
+  transform: translateX(-50%);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+.focus-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.focus-chip button {
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  background: var(--map-tint);
+  color: #02181c;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+/* Marqueurs d'événements */
+.event-icon span,
+.maneuver-icon span {
+  display: grid;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+.event-icon span {
+  width: 38px;
+  height: 38px;
+}
+.event-icon svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.event-icon.fall span {
+  background: #e5344a;
+}
+.event-icon.loss span {
+  border-style: dashed;
+  background: #e08a00;
+}
+.event-icon.maneuver span {
+  border-style: dotted;
+  background: #4a6a85;
+}
+.maneuver-icon span {
+  width: 30px;
+  height: 30px;
+  margin: 2px;
+  font: 700 13px/1 var(--font);
+  color: #02181c;
+}
+.maneuver-icon.tack span {
+  background: #3fe0d2;
+}
+.maneuver-icon.gybe span {
+  background: #8ec5ff;
+}
+.maneuver-icon.uncertain span {
+  border-style: dashed;
+  opacity: 0.8;
+}
+.event-icon.selected span,
+.maneuver-icon.selected span {
+  box-shadow:
+    0 0 0 6px rgba(255, 106, 61, 0.45),
+    0 2px 10px rgba(0, 0, 0, 0.6);
+}
+.event-popup .leaflet-popup-content-wrapper {
+  border: 1px solid var(--map-edge);
+  border-radius: 14px;
+  background: var(--map-glass);
+  color: var(--map-text);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+.event-popup .leaflet-popup-tip {
+  background: var(--map-glass);
+}
+.event-pop {
+  display: grid;
+  gap: 4px;
+  min-width: 150px;
+  font-size: 12.5px;
+}
+.event-pop dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 2px 14px;
+  margin: 0;
+}
+.event-pop dt {
+  color: var(--map-text-2);
+}
+.event-pop dd {
+  margin: 0;
+  font-weight: 650;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 720px) {
+  .map-layers {
+    top: 190px;
+    left: 10px;
+  }
+  .layer-btn {
+    width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+  .layer-text {
+    display: none;
+  }
+  .layer-count {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+  }
+  .speed-legend {
+    bottom: 58px;
+    left: 10px;
+    width: min(250px, calc(100% - 20px));
+  }
+  .focus-chip {
+    top: auto;
+    bottom: 10px;
+    max-width: calc(100% - 20px);
+  }
+  .focus-chip + * {
+    position: relative;
   }
 }

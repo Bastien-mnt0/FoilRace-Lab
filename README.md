@@ -157,3 +157,11 @@ tests/            Tests sur des traces synthétiques
 ## Pages légales et conformité
 
 Pages statiques dans `public/` : `mentions-legales.html`, `confidentialite.html`, `cgu.html` (liens dans le pied de page de l'application). `robots.txt`, `sitemap.xml` et `llms.txt` décrivent les pages publiques ; aucune donnée d'utilisateur n'est servie à une adresse publique. Rapport d'audit : `docs/audit-conformite.md`.
+
+## Navigation vers les passages, manœuvres, vitesse sur la carte, chutes
+
+- **Événements GPS communs** (`src/lib/events.js`) : un instant ou un intervalle de la trace, partagé par les manœuvres, les chutes, les bords, les contournements, le départ et les alertes de qualité. `focusOn(événement)` dans `pages/Analysis.jsx` place le replay, cadre la carte, met le tronçon en évidence (puce « Vue générale » pour revenir). Bouton commun : `components/TrackLink.jsx` (« Voir sur le parcours »).
+- **Manœuvres** : onglet avec Virements / Empannages, fiches, précédente/suivante, carte intégrée, tableau comparatif triable (`lib/maneuverView.js`). Les mesures viennent du détecteur existant, rien n'est recalculé.
+- **Trace colorée selon la vitesse** (calque « Vitesse » de la carte) : un seul canvas (`components/map/speedLayer.js`), échelle automatique (percentiles 5–95 %) ou personnalisée en nœuds, légende, vitesse au toucher d'une portion. La couleur apparaît progressivement jusqu'au curseur du replay (dessin incrémental en avant, redessin complet en arrière).
+- **Chutes** (`lib/falls.js`, onglet « Chutes ») : vitesse filtrée à part, classement chute probable / perte de vitesse / perte en manœuvre, sensibilité réglable. Calculé à l'affichage : rien n'est ajouté aux analyses sauvegardées.
+- `ANALYSIS_VERSION` passe à 2 : les analyses en cache se recalculent une fois pour porter les cibles « Voir sur le parcours ».

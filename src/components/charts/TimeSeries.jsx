@@ -101,8 +101,8 @@ export default function TimeSeries({ data, lines, scale = 1, unit, from, to, onS
               </span>
             ))}
             {onShow && (
-              <button className="link" onClick={() => onShow(hover.t)}>
-                Voir au replay
+              <button className="track-link link" onClick={() => onShow(hover.t)}>
+                Voir sur le parcours
               </button>
             )}
           </>

@@ -1,4 +1,6 @@
 import Stat from './Stat.jsx'
+import TrackLink from './TrackLink.jsx'
+import { intervalEvent } from '../lib/events.js'
 import RangeInput from './ui/RangeInput.jsx'
 import { qualityLevel } from '../lib/quality.js'
 import { INTERRUPTION_REASONS } from '../lib/labels.js'
@@ -11,7 +13,7 @@ const LEVEL_CLASS = {
   'Aucune anomalie détectée': 'good',
 }
 
-function Events({ title, items, describe, time, onSeek }) {
+function Events({ title, items, describe, time, span, onSeek }) {
   if (!items.length) return null
   return (
     <article className="block">
@@ -24,6 +26,7 @@ function Events({ title, items, describe, time, onSeek }) {
             <button className="link" onClick={() => onSeek(time(item))}>
               {formatTime(time(item))}
             </button>
+            <TrackLink className="link" onShow={onSeek} target={span ? span(item) : time(item)} />
             <span className="grow">{describe(item)}</span>
           </li>
         ))}
@@ -61,7 +64,9 @@ export default function QualityPanel({ quality, warnings, uncertainty, update, o
                 <span className="grow">
                   <b>{warning.subject}</b> : {warning.message}
                 </span>
-                {warning.t !== null && <button onClick={() => onSeek(warning.t)}>Voir</button>}
+                {warning.t !== null && (
+                  <TrackLink onShow={onSeek} target={intervalEvent('quality', warning.t - 5000, warning.t + 5000, warning.subject)} />
+                )}
               </li>
             ))}
           </ul>
@@ -101,6 +106,7 @@ export default function QualityPanel({ quality, warnings, uncertainty, update, o
           title="Positions figées"
           items={quality.frozen}
           time={(item) => item.from}
+          span={(item) => intervalEvent('quality', item.from, item.from + item.seconds * 1000, 'Position figée')}
           describe={(item) => `position identique pendant ${formatSeconds(item.seconds)}`}
           onSeek={onSeek}
         />

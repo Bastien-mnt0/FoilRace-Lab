@@ -942,3 +942,202 @@
   background: #f4f8fb;
   color: #06202f;
 }
+
+/* ---------- Manœuvres, chutes : liste + carte ---------- */
+
+.track-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+}
+.track-link.wide {
+  justify-content: center;
+}
+.event-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.event-side {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.event-side .map {
+  height: clamp(300px, 50svh, 460px);
+}
+@media (min-width: 961px) {
+  .event-layout {
+    grid-template-columns: minmax(340px, 0.9fr) minmax(0, 1.4fr);
+  }
+  .event-side {
+    position: sticky;
+    top: 132px;
+  }
+  .event-side .map {
+    height: clamp(380px, 56vh, 620px);
+  }
+}
+@media (max-width: 960px) {
+  /* Mobile et tablette : la carte passe avant la liste pour que la sélection reste visible */
+  .event-side {
+    order: -1;
+  }
+}
+.event-list {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.maneuver-cards {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.maneuver-card {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.maneuver-card.open {
+  border-color: var(--tint);
+  background: var(--surface-2);
+}
+.maneuver-card.uncertain {
+  border-style: dashed;
+}
+.maneuver-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+.maneuver-mini {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 4px 12px;
+  color: var(--text-2);
+  font-size: var(--fs-footnote);
+}
+.maneuver-mini b {
+  display: block;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.rating {
+  padding: 2px 9px;
+  border-radius: var(--r-pill);
+  background: var(--sea-soft);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+.rating.good {
+  background: rgba(61, 220, 132, 0.16);
+  color: var(--starboard);
+}
+.rating.costly {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+.rating.unsure {
+  background: var(--warn-soft);
+  color: var(--warn-text);
+}
+.fall-card.fall {
+  border-left: 4px solid #e5344a;
+}
+.fall-card.loss {
+  border-left: 4px solid #e08a00;
+}
+.fall-card.maneuver {
+  border-left: 4px solid #4a6a85;
+}
+.cost-bar {
+  position: relative;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--track);
+  overflow: hidden;
+}
+.cost-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, #e08a00, #e5344a);
+}
+.cost-bar em {
+  position: relative;
+  padding-left: 8px;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 650;
+  line-height: 20px;
+}
+.step-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.step-bar button {
+  min-height: 44px;
+}
+.event-detail-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.sort-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.compare-table th,
+.compare-table td {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.compare-table tbody tr {
+  cursor: pointer;
+}
+.compare-table tr.selected {
+  background: var(--tint-soft);
+}
+.compare-table td.best {
+  color: var(--starboard);
+  font-weight: 700;
+}
+.compare-table td.worst {
+  color: var(--danger-text);
+  font-weight: 700;
+}
+.compare-table td .bar {
+  display: block;
+  height: 4px;
+  margin-bottom: 3px;
+  border-radius: 2px;
+  background: var(--danger);
+  opacity: 0.6;
+}
+.compare-notes {
+  margin: 10px 0 0;
+  padding-left: 18px;
+}

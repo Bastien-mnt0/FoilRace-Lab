@@ -6,6 +6,7 @@ import { hasWind, windAt } from './conditions.js'
 import { pointOfSail } from './stats.js'
 import { buildInsights } from './insights.js'
 import { formatDistance, formatSeconds, formatSpeed } from './format.js'
+import { intervalEvent } from './events.js'
 
 // Chaque résultat porte un niveau de confiance :
 //  - 'measured'  : lu directement dans la trace GPS (vitesses, temps, distances) ;
@@ -288,8 +289,11 @@ export function buildDebrief({ result, performance, tactics, race }) {
 
   const insights = buildInsights(result)
   insights.strengths.forEach((text) => push(strengths, text, 'probable'))
-  insights.improvements.forEach((text) =>
-    push(errors, text, 'probable', { axis: 'Reprendre les manœuvres au replay.' }),
+  insights.improvements.forEach((text, i) =>
+    push(errors, text, 'probable', {
+      axis: 'Reprendre les manœuvres au replay.',
+      events: insights.improvementEvents[i] ?? [],
+    }),
   )
 
   const { start } = tactics
@@ -300,19 +304,20 @@ export function buildDebrief({ result, performance, tactics, race }) {
         ? `Départ anticipé probable : environ ${formatDistance(start.early.over)} au-delà de la ligne au signal.`
         : `Départ anticipé possible, mais à ${formatDistance(Math.abs(start.early.over))} de la ligne au signal, dans la marge GPS de ${formatDistance(start.margin)} : non confirmé.`,
       start.early.confidence === 'probable' ? 'probable' : 'estimate',
-      { t: start.signal, axis: 'Gérer la distance à la ligne dans les 10 dernières secondes.' },
+      { t: start.signal, events: [intervalEvent('start', start.signal - 10000, start.signal + 10000, 'Départ, autour du signal')], axis: 'Gérer la distance à la ligne dans les 10 dernières secondes.' },
     )
   } else if (start?.close !== null && start?.close !== undefined) {
     push(
       errors,
       `Au signal, ${formatDistance(Math.abs(start.close))} de la ligne : dans la marge GPS, impossible de distinguer un départ propre d'un départ juste.`,
       'estimate',
-      { t: start.signal },
+      { t: start.signal, events: [intervalEvent('start', start.signal - 10000, start.signal + 10000, 'Départ, autour du signal')] },
     )
   }
   if (start?.wrongWay && !start.passage) {
     push(errors, 'Ligne de départ franchie seulement dans le mauvais sens.', 'probable', {
       t: start.wrongWay.t,
+      events: [intervalEvent('start', start.wrongWay.t - 8000, start.wrongWay.t + 8000, 'Franchissement de la ligne')],
       axis: 'Vérifier le franchissement de la ligne de départ.',
     })
   }
@@ -321,7 +326,7 @@ export function buildDebrief({ result, performance, tactics, race }) {
       errors,
       `Ligne franchie ${formatSeconds(start.delay)} après le signal${start.speedAtLine ? `, à ${formatSpeed(start.speedAtLine)}` : ''}.`,
       'measured',
-      { t: start.passage.t, axis: 'Raccourcir le délai entre le signal et la ligne.' },
+      { t: start.passage.t, events: [intervalEvent('start', start.passage.t - 8000, start.passage.t + 8000, 'Franchissement de la ligne')], axis: 'Raccourcir le délai entre le signal et la ligne.' },
     )
   }
   if (start?.speedAtLine && performance?.bestDurations) {
@@ -363,20 +368,20 @@ export function buildDebrief({ result, performance, tactics, race }) {
     if (leg.theory) {
       const limit = Math.max(MIN_LOSS_SECONDS, MIN_LOSS_RATIO * leg.time)
       if (leg.theory.delta >= limit) {
-        push(errors, `Bord ${where} : ${formatSeconds(leg.time)} contre environ ${formatSeconds(leg.theory.time)} avec votre propre polaire (écart ~${formatSeconds(leg.theory.delta)}, borne basse sans pertes de manœuvre).`, 'estimate', { t: leg.from, axis: 'Réduire les écarts de trajectoire sur les bords les plus longs.' })
+        push(errors, `Bord ${where} : ${formatSeconds(leg.time)} contre environ ${formatSeconds(leg.theory.time)} avec votre propre polaire (écart ~${formatSeconds(leg.theory.delta)}, borne basse sans pertes de manœuvre).`, 'estimate', { t: leg.from, events: [intervalEvent('leg', leg.from, leg.to, `Bord ${where}`)], axis: 'Réduire les écarts de trajectoire sur les bords les plus longs.' })
       } else if (leg.theory.delta <= Math.min(MIN_LOSS_SECONDS, 0.04 * leg.time)) {
-        push(strengths, `Bord ${where} : proche de la trajectoire théorique de votre polaire (${formatSeconds(leg.time)}).`, 'estimate', { t: leg.from })
+        push(strengths, `Bord ${where} : proche de la trajectoire théorique de votre polaire (${formatSeconds(leg.time)}).`, 'estimate', { t: leg.from, events: [intervalEvent('leg', leg.from, leg.to, `Bord ${where}`)] })
       }
     }
     if (leg.route && leg.route.ratio >= 0.15 && leg.route.meters >= 40) {
-      push(errors, `Bord ${where} : écart maximal de ${formatDistance(leg.route.meters)} ${leg.route.side === 'left' ? 'à gauche' : 'à droite'} de la route directe (${Math.round(leg.route.ratio * 100)} % de la longueur). Un choix de route peut l'expliquer : à vérifier avec le vent réel.`, 'measured', { t: leg.from, axis: 'Justifier chaque choix de route par le vent observé.' })
+      push(errors, `Bord ${where} : écart maximal de ${formatDistance(leg.route.meters)} ${leg.route.side === 'left' ? 'à gauche' : 'à droite'} de la route directe (${Math.round(leg.route.ratio * 100)} % de la longueur). Un choix de route peut l'expliquer : à vérifier avec le vent réel.`, 'measured', { t: leg.from, events: [intervalEvent('leg', leg.from, leg.to, `Bord ${where}`)], axis: 'Justifier chaque choix de route par le vent observé.' })
     }
   }
 
   const roundings = tactics.roundings.filter((r) => !r.uncertain && r.dip !== null)
   const deep = roundings.filter((r) => r.dip >= 0.4)
   deep.forEach((r) =>
-    push(errors, `Contournement de ${r.mark.name} : vitesse tombée à ${formatSpeed(r.minimum)} (${Math.round(r.dip * 100)} % sous la vitesse d'entrée de ${formatSpeed(r.entry)}).`, 'measured', { t: r.t, axis: 'Soigner la vitesse dans les contournements.' }),
+    push(errors, `Contournement de ${r.mark.name} : vitesse tombée à ${formatSpeed(r.minimum)} (${Math.round(r.dip * 100)} % sous la vitesse d'entrée de ${formatSpeed(r.entry)}).`, 'measured', { t: r.t, events: [intervalEvent('rounding', r.t - 8000, r.t + 12000, `Contournement de ${r.mark.name}`)], axis: 'Soigner la vitesse dans les contournements.' }),
   )
   const clean = roundings.filter((r) => r.dip <= 0.2 && (r.exitRatio ?? 0) >= 0.95)
   if (roundings.length >= 2 && clean.length >= Math.ceil(roundings.length * 0.6)) {

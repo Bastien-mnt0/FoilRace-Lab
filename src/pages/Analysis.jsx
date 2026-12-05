@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ReplaySection from '../components/analysis/ReplaySection.jsx'
 import BasicSection from '../components/analysis/BasicSection.jsx'
 import { useViewLevel } from '../hooks/useViewLevel.js'
@@ -17,11 +17,15 @@ import { nextMark } from '../lib/course.js'
 import { useAnalysisBundle } from '../hooks/useAnalysisBundle.js'
 import { local } from '../lib/cloud/local.js'
 import { formatClock, formatDate } from '../lib/format.js'
+import { asEvent } from '../lib/events.js'
+import { detectFalls, FALL_PRESETS } from '../lib/falls.js'
+import { maneuverRows } from '../lib/maneuverView.js'
 
 // Sections secondaires : chargées à la première ouverture de l'onglet (graphiques, tableaux, comparaison).
 const PerformanceSection = lazy(() => import('../components/analysis/PerformanceSection.jsx'))
 const TacticsSection = lazy(() => import('../components/analysis/TacticsSection.jsx'))
 const ManeuversSection = lazy(() => import('../components/analysis/ManeuversSection.jsx'))
+const FallsSection = lazy(() => import('../components/analysis/FallsSection.jsx'))
 const ComparisonSection = lazy(() => import('../components/analysis/ComparisonSection.jsx'))
 
 // [clé, libellé, icône]
@@ -30,6 +34,7 @@ const SECTIONS = [
   ['performance', 'Performance', 'chart'],
   ['tactics', 'Tactique', 'flag'],
   ['maneuvers', 'Manœuvres', 'repeat'],
+  ['falls', 'Chutes', 'fall'],
   ['comparison', 'Comparaison', 'swap'],
 ]
 
@@ -130,15 +135,63 @@ function Workspace({ race, error, update, cached }) {
     [pause],
   )
 
-  // Depuis n'importe quelle analyse : ouvrir le replay à l'instant voulu
+  // Navigation commune vers un événement GPS (instant ou intervalle) : replay, carte, mise en évidence et fiche.
+  // `open` : afficher la vue d'ensemble (où se trouve la carte) ; faux dans les sections qui ont leur propre carte.
   const { seek } = replay
-  const show = useCallback(
-    (t) => {
-      seek(t)
-      go('overview')
+  const counter = useRef(0)
+  const [focus, setFocus] = useState(null)
+  const [selectedId, setSelectedId] = useState(null)
+  const focusOn = useCallback(
+    (target, open = true) => {
+      const event = asEvent(target?.event && target.type ? target.event : target)
+      if (!event) return
+      pause()
+      seek(event.t)
+      counter.current += 1
+      setFocus({ event, nonce: counter.current })
+      setSelectedId(event.id)
+      if (open) go('overview')
     },
-    [seek, go],
+    [seek, pause, go],
   )
+  const show = focusOn
+  const showHere = useCallback((target) => focusOn(target, false), [focusOn])
+  const clearFocus = useCallback(() => {
+    setFocus(null)
+    setSelectedId(null)
+  }, [])
+
+  // Calques de la carte (état d'affichage seulement, rien n'est enregistré dans la régate)
+  const [layers, setLayers] = useState({ speed: false, falls: false, maneuvers: false })
+  const [scale, setScale] = useState(null)
+  const [sensitivity, setSensitivity] = useState('normal')
+  const toggleLayer = useCallback((key) => setLayers((current) => ({ ...current, [key]: !current[key] })), [])
+  const rows = useMemo(
+    () => ({ tack: maneuverRows(result.maneuvers, 'tack'), gybe: maneuverRows(result.maneuvers, 'gybe') }),
+    [result.maneuvers],
+  )
+  const allRows = useMemo(() => [...rows.tack, ...rows.gybe], [rows])
+  // Calculé à part de l'analyse enregistrée : aucune donnée sauvegardée n'est modifiée
+  const falls = useMemo(
+    () =>
+      detectFalls(samples, {
+        maneuvers: result.maneuvers,
+        roundings: tactics.roundings,
+        from: analysis.start,
+        to: analysis.end,
+        rules: FALL_PRESETS[sensitivity].rules,
+      }),
+    [samples, result.maneuvers, tactics.roundings, analysis.start, analysis.end, sensitivity],
+  )
+  const selectItem = useCallback((item) => showHere(item.event ?? item), [showHere])
+  const trackView = useMemo(
+    () => ({
+      focus, onClear: clearFocus, layers, onToggleLayer: toggleLayer, scale, onScale: setScale,
+      falls, maneuvers: allRows, onSelect: selectItem, selectedId, onProbe: seek,
+    }),
+    [focus, clearFocus, layers, toggleLayer, scale, falls, allRows, selectItem, selectedId, seek],
+  )
+  const mapCtx = { race, samples, position, replay, start, end, windNow, currentNow, trackView }
 
   const place = ({ lat, lon }) => {
     if (placing === 'mark') {
@@ -241,6 +294,8 @@ function Workspace({ race, error, update, cached }) {
             start={start}
             end={end}
             windNow={windNow}
+            trackView={trackView}
+            onShow={show}
             performance={performance}
             autoWind={autoWind}
             onAdvanced={() => setLevel('advanced')}
@@ -270,6 +325,10 @@ function Workspace({ race, error, update, cached }) {
             performance={performance}
             tactics={tactics}
             onGo={go}
+            trackView={trackView}
+            onShow={show}
+            rows={rows}
+            falls={falls}
           />
         )}
         <Suspense fallback={<Deferred><SectionSkeleton section={section} /></Deferred>}>
@@ -286,7 +345,15 @@ function Workspace({ race, error, update, cached }) {
             />
           )}
           {section === 'tactics' && <TacticsSection race={race} result={result} tactics={tactics} onShow={show} />}
-          {section === 'maneuvers' && <ManeuversSection result={result} onShow={show} />}
+          {section === 'maneuvers' && (
+            <ManeuversSection result={result} rows={rows} falls={falls} mapCtx={mapCtx} onSelect={showHere} selectedId={selectedId} />
+          )}
+          {section === 'falls' && (
+            <FallsSection
+              falls={falls} rows={allRows} mapCtx={mapCtx} onSelect={showHere} selectedId={selectedId}
+              sensitivity={sensitivity} onSensitivity={setSensitivity} hasWind={Boolean(result.maneuvers)}
+            />
+          )}
           {section === 'comparison' && <ComparisonSection race={race} result={result} />}
         </Suspense>
       </div>

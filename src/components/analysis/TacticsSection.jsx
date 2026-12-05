@@ -6,6 +6,8 @@ import Collapsible from '../ui/Collapsible.jsx'
 import Icon from '../ui/Icon.jsx'
 import Pills from '../ui/Pills.jsx'
 import { Confidence, Empty } from './shared.jsx'
+import TrackLink from '../TrackLink.jsx'
+import { intervalEvent } from '../../lib/events.js'
 import {
   formatDistance, formatDuration, formatNumber, formatPercent, formatSeconds, formatSpeed, formatTime,
 } from '../../lib/format.js'
@@ -24,11 +26,17 @@ function Item({ item, tone, onShow }) {
       <span>{item.text}</span>
       <span className="point-meta">
         <Confidence level={item.confidence} />
-        {item.t != null && (
-          <button className="link" onClick={() => onShow(item.t)}>
-            Voir {formatTime(item.t)}
-          </button>
-        )}
+        {item.events?.length
+          ? item.events.slice(0, 6).map((event) => (
+              <TrackLink key={event.id} className="link" onShow={onShow} target={event}>
+                {item.events.length > 1 ? `Voir ${event.label || formatTime(event.t)}` : 'Voir sur le parcours'}
+              </TrackLink>
+            ))
+          : item.t != null && (
+              <TrackLink className="link" onShow={onShow} target={item.t}>
+                Voir sur le parcours · {formatTime(item.t)}
+              </TrackLink>
+            )}
       </span>
     </li>
   )
@@ -243,9 +251,9 @@ function Legs({ tactics, result, raceId, onShow }) {
               Trajectoire théorique : allongement ×{leg.theory.extraRatio.toFixed(2).replace('.', ',')} contre ×{leg.extraRatio ? leg.extraRatio.toFixed(2).replace('.', ',') : '—'} réalisé.
             </p>
           )}
-          <button className="wide" onClick={() => onShow(leg.from)}>
-            Voir ce bord au replay
-          </button>
+          <TrackLink className="wide" onShow={onShow} target={intervalEvent('leg', leg.from, leg.to, `Bord ${leg.finish ? "vers l'arrivée" : `vers ${leg.name}`}`)}>
+            Voir ce bord sur le parcours
+          </TrackLink>
         </section>
       ))}
 
@@ -285,9 +293,9 @@ function Roundings({ tactics, onShow }) {
           <p className="muted">
             {r.verified ? 'Côté de passage vérifié.' : 'Côté de passage non vérifiable.'} Vitesses sur le fond, entrée mesurée de 8 à 3 s avant, sortie de 5 à 12 s après.
           </p>
-          <button className="wide" onClick={() => onShow(r.t - 8000)}>
-            Voir le contournement
-          </button>
+          <TrackLink className="wide" onShow={onShow} target={intervalEvent('rounding', r.t - 8000, r.t + 12000, `Contournement de ${r.mark.name}`)}>
+            Voir le contournement sur le parcours
+          </TrackLink>
         </section>
       ))}
     </>

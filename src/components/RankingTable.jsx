@@ -1,3 +1,4 @@
+import { maneuverEvent } from '../lib/events.js'
 import { formatLoss, formatSeconds, formatTime } from '../lib/format.js'
 import { recoveryText } from '../lib/labels.js'
 
@@ -27,7 +28,7 @@ export default function RankingTable({ best, worst, onSeek }) {
             <tr key={item.t}>
               <th scope="row">{rank}</th>
               <td>
-                <button className="link" onClick={() => onSeek(item.start)}>
+                <button className="link" onClick={() => onSeek(maneuverEvent(item))}>
                   {formatTime(item.t)}
                 </button>
               </td>

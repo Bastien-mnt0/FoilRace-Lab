@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { synthetic, markAt } from './helpers.js'
 import { createFakeCloud, createMemoryLocal } from './cloudFakes.js'
 import { createSyncEngine, markDeleted, markDirty, SyncError } from '../src/lib/cloud/sync.js'
-import { analysisKey, decodeRace, decodeTrack, encodeRace, encodeTrack, unflattenPreview, flattenPreview } from '../src/lib/cloud/codec.js'
+import { ANALYSIS_VERSION, analysisKey, decodeRace, decodeTrack, encodeRace, encodeTrack, unflattenPreview, flattenPreview } from '../src/lib/cloud/codec.js'
 import { deserialize, serialize } from '../src/lib/cloud/serialize.js'
 import { findCandidates, runMigration } from '../src/lib/cloud/migration.js'
 import { computeRecords } from '../src/lib/cloud/summary.js'
@@ -191,7 +191,7 @@ test('analyse : envoyée avec son résumé, rapatriée sur l’autre appareil', 
   await a.save(race)
   await a.engine.syncNow()
   const key = analysisKey(race)
-  await a.local.putAnalysis({ id: 'r1', key, version: 1, packed: { result: { total: { distance: NaN } }, performance: { best: [1] }, tactics: { x: 1 } } })
+  await a.local.putAnalysis({ id: 'r1', key, version: ANALYSIS_VERSION, packed: { result: { total: { distance: NaN } }, performance: { best: [1] }, tactics: { x: 1 } } })
   await a.local.putSummary({ id: 'r1', key, summary: { best10: 9.5 } })
   await a.local.putMeta({ ...(await a.local.getMeta('r1')), analysisPending: true })
   await a.engine.syncNow()

@@ -15,6 +15,20 @@ const ICONS = {
     </>
   ),
   'chevron-left': <path d="m15 5-7 7 7 7" />,
+  boat: (
+    <>
+      <path d="M12 3v12M12 3.5 6 13.5h6M12 6.5l5 7h-5" />
+      <path d="M4 17.5h16l-2.2 3H6.2l-2.2-3Z" />
+    </>
+  ),
+  crosshair: (
+    <>
+      <circle cx="12" cy="12" r="6.5" />
+      <path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4" />
+      <circle cx="12" cy="12" r="1.2" />
+    </>
+  ),
+  'chevron-down': <path d="m5 9 7 7 7-7" />,
   'chevron-right': <path d="m9 5 7 7-7 7" />,
   plus: <path d="M12 5v14M5 12h14" />,
   minus: <path d="M5 12h14" />,
@@ -106,6 +120,26 @@ const ICONS = {
   ),
   refresh: <path d="M19 6v4.5h-4.5M5 18v-4.5h4.5M18.4 10.5A6.8 6.8 0 0 0 6 8.2M5.6 13.5A6.8 6.8 0 0 0 18 15.8" />,
   alert: <path d="M12 4 3.5 19h17L12 4ZM12 10v4M12 16.6v.1" />,
+  // Chute : flèche qui plonge dans la vague
+  fall: (
+    <>
+      <path d="M12 3.5v9m0 0-3.6-3.6M12 12.5l3.6-3.6" />
+      <path d="M3.5 17c1.7 0 1.7 1.8 3.4 1.8s1.7-1.8 3.4-1.8 1.7 1.8 3.4 1.8 1.7-1.8 3.4-1.8 1.7 1.8 3.4 1.8" />
+    </>
+  ),
+  // Coloration de la trace : trait dégradé
+  palette: (
+    <>
+      <path d="M4 17c3-9 5 3 8-5s5-3 8-8" />
+      <path d="M4 21h16" />
+    </>
+  ),
+  maneuver: (
+    <>
+      <path d="M5 19c0-6 3-8 7-9s7-3 7-6" />
+      <path d="m15.5 4 3.5 0-0 3.5" />
+    </>
+  ),
 }
 
 export default function Icon({ name, size = 20, className = '', ...rest }) {
