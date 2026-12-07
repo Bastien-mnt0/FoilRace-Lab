@@ -154,9 +154,9 @@ src/pages/        Tableau de bord, analyse
 tests/            Tests sur des traces synthétiques
 ```
 
-## Publicité et météo commerciale
+## Encart « autre projet »
 
-Option désactivée par défaut : voir [docs/publicite.md](docs/publicite.md) (emplacements, consentement, relais météo, branche de test).
+Option désactivée par défaut : un bandeau ou une carte (image locale et lien) qui présente un autre projet gratuit de l'éditeur, sur l'accueil et la bibliothèque. Voir [docs/promotion.md](docs/promotion.md).
 
 ## Pages légales et conformité
 

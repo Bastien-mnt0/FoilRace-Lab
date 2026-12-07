@@ -1,2 +1,0 @@
-# ads.txt : à remplacer par la ligne fournie par Google AdSense une fois le site validé
-# (format : google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0).
