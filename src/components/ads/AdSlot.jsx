@@ -46,8 +46,18 @@ function AdsenseUnit({ slot }) {
 }
 
 function Sponsor() {
-  const { name, text, url, image } = adsConfig.sponsor
-  if (!url || !(name || image)) return null
+  const { name, text, url, image, banner, bannerMobile } = adsConfig.sponsor
+  if (!url || !(name || image || banner)) return null
+  if (banner) {
+    return (
+      <a className="ad-sponsor-banner" href={url} target="_blank" rel="sponsored noopener noreferrer">
+        <picture>
+          {bannerMobile && <source media="(max-width: 640px)" srcSet={bannerMobile} />}
+          <img src={banner} alt={name ? `Sponsor : ${name}` : 'Sponsor'} width="728" height="90" loading="lazy" />
+        </picture>
+      </a>
+    )
+  }
   return (
     <a className="ad-sponsor" href={url} target="_blank" rel="sponsored noopener noreferrer">
       {image && <img src={image} alt="" loading="lazy" />}

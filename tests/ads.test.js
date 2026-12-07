@@ -42,3 +42,9 @@ test('consentement : validité, version et expiration à 6 mois', () => {
   assert.equal(parseConsent('pas du json', now), null)
   assert.equal(parseConsent(null, now), null)
 })
+
+test('sponsor : bandeau et version mobile, adresses filtrées', () => {
+  const config = resolveAdsConfig({ VITE_SPONSOR_BANNER: '/b.png', VITE_SPONSOR_BANNER_MOBILE: 'javascript:x' })
+  assert.equal(config.sponsor.banner, '/b.png')
+  assert.equal(config.sponsor.bannerMobile, '')
+})

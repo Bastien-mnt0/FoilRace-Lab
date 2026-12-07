@@ -29,6 +29,9 @@ export function resolveAdsConfig(env = {}) {
     text: String(env.VITE_SPONSOR_TEXT ?? '').trim().slice(0, 160),
     url: safeUrl(env.VITE_SPONSOR_URL),
     image: safeUrl(env.VITE_SPONSOR_IMAGE, { allowPath: true }),
+    // Grand bandeau (728 × 90 conseillé) et version mobile facultative (320 × 100) : prioritaires sur le logo.
+    banner: safeUrl(env.VITE_SPONSOR_BANNER, { allowPath: true }),
+    bannerMobile: safeUrl(env.VITE_SPONSOR_BANNER_MOBILE, { allowPath: true }),
   }
   return {
     enabled,

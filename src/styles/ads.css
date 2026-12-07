@@ -31,6 +31,25 @@
   text-decoration: none;
 }
 .ad-sponsor img { max-height: 56px; max-width: 160px; object-fit: contain; }
+/* Grand bandeau : 728 × 90 sur ordinateur, 320 × 100 sur mobile si une image mobile est fournie. */
+.ad-sponsor-banner {
+  display: block;
+  width: 100%;
+  max-width: 728px;
+  margin: 0 auto;
+  border-radius: 10px;
+  overflow: hidden;
+  line-height: 0;
+  outline-offset: 3px;
+}
+.ad-sponsor-banner img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+@media (max-width: 640px) {
+  .ad-sponsor-banner { max-width: 480px; }
+}
 .ad-sponsor small { display: block; color: var(--text-2); }
 .consent-banner {
   position: fixed;
