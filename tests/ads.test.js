@@ -48,3 +48,8 @@ test('sponsor : bandeau et version mobile, adresses filtrées', () => {
   assert.equal(config.sponsor.banner, '/b.png')
   assert.equal(config.sponsor.bannerMobile, '')
 })
+
+test('sponsor : mention affichée par défaut, masquable', () => {
+  assert.equal(resolveAdsConfig({}).sponsor.showLabel, true)
+  assert.equal(resolveAdsConfig({ VITE_SPONSOR_LABEL: 'false' }).sponsor.showLabel, false)
+})

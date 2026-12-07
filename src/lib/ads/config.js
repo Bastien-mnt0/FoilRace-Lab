@@ -28,6 +28,8 @@ export function resolveAdsConfig(env = {}) {
     name: String(env.VITE_SPONSOR_NAME ?? '').trim().slice(0, 80),
     text: String(env.VITE_SPONSOR_TEXT ?? '').trim().slice(0, 160),
     url: safeUrl(env.VITE_SPONSOR_URL),
+    // Mention « Sponsor » affichée par défaut ; VITE_SPONSOR_LABEL=false la masque (promotion de son propre projet).
+    showLabel: String(env.VITE_SPONSOR_LABEL ?? '').trim().toLowerCase() !== 'false',
     image: safeUrl(env.VITE_SPONSOR_IMAGE, { allowPath: true }),
     // Grand bandeau (728 × 90 conseillé) et version mobile facultative (320 × 100) : prioritaires sur le logo.
     banner: safeUrl(env.VITE_SPONSOR_BANNER, { allowPath: true }),

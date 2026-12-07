@@ -31,26 +31,34 @@
   text-decoration: none;
 }
 .ad-sponsor img { max-height: 56px; max-width: 160px; object-fit: contain; }
-/* Grand bandeau : 728 × 90 sur ordinateur, 320 × 100 sur mobile si une image mobile est fournie. */
+/* Bandeau : 970 × 133 px affichés au maximum, centré, sans flou. Le cadre a un format fixe (970:133) ; une image
+   à ce format le remplit exactement, une image d'un autre format est recadrée au centre (jamais déformée).
+   Sur mobile (640 px et moins) : cadre 320:100, 480 px de large au maximum, avec l'image mobile si elle est fournie. */
 .ad-sponsor-banner {
+  position: relative;
   display: block;
   width: 100%;
-  max-width: 728px;
+  max-width: 970px;
+  aspect-ratio: 970 / 133;
   margin: 0 auto;
-  border-radius: 10px;
+  border-radius: 12px;
   overflow: hidden;
+  background: var(--surface);
   line-height: 0;
   outline-offset: 3px;
 }
+.ad-sponsor-banner picture,
 .ad-sponsor-banner img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
 }
+.ad-sponsor-banner img { object-fit: cover; object-position: center; }
 @media (max-width: 640px) {
-  .ad-sponsor-banner { max-width: 480px; }
+  .ad-sponsor-banner { max-width: 480px; aspect-ratio: 320 / 100; }
 }
-.ad-sponsor small { display: block; color: var(--text-2); }
 .consent-banner {
   position: fixed;
   inset: auto 12px max(12px, env(safe-area-inset-bottom)) 12px;

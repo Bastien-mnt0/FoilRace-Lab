@@ -46,14 +46,14 @@ function AdsenseUnit({ slot }) {
 }
 
 function Sponsor() {
-  const { name, text, url, image, banner, bannerMobile } = adsConfig.sponsor
+  const { name, text, url, image, banner, bannerMobile, showLabel } = adsConfig.sponsor
   if (!url || !(name || image || banner)) return null
   if (banner) {
     return (
       <a className="ad-sponsor-banner" href={url} target="_blank" rel="sponsored noopener noreferrer">
         <picture>
           {bannerMobile && <source media="(max-width: 640px)" srcSet={bannerMobile} />}
-          <img src={banner} alt={name ? `Sponsor : ${name}` : 'Sponsor'} width="728" height="90" loading="lazy" />
+          <img src={banner} alt={name ? (showLabel ? `Sponsor : ${name}` : name) : 'Sponsor'} loading="lazy" />
         </picture>
       </a>
     )
@@ -77,7 +77,9 @@ export default function AdSlot({ placement }) {
   if (!body) return null
   return (
     <aside className="ad-slot" aria-label="Publicité">
-      <span className="ad-label">{adsConfig.provider === 'sponsor' ? 'Sponsor' : 'Publicité'}</span>
+      {(adsConfig.provider !== 'sponsor' || adsConfig.sponsor.showLabel) && (
+        <span className="ad-label">{adsConfig.provider === 'sponsor' ? 'Sponsor' : 'Publicité'}</span>
+      )}
       {body}
     </aside>
   )
