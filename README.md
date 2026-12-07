@@ -154,6 +154,10 @@ src/pages/        Tableau de bord, analyse
 tests/            Tests sur des traces synthétiques
 ```
 
+## Publicité et météo commerciale
+
+Option désactivée par défaut : voir [docs/publicite.md](docs/publicite.md) (emplacements, consentement, relais météo, branche de test).
+
 ## Pages légales et conformité
 
 Pages statiques dans `public/` : `mentions-legales.html`, `confidentialite.html`, `cgu.html` (liens dans le pied de page de l'application). `robots.txt`, `sitemap.xml` et `llms.txt` décrivent les pages publiques ; aucune donnée d'utilisateur n'est servie à une adresse publique. Rapport d'audit : `docs/audit-conformite.md`.

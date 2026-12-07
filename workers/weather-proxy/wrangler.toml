@@ -1,0 +1,12 @@
+name = "foilrace-weather"
+main = "index.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+# Origines autorisées (séparées par des virgules) : site principal et site de test.
+ALLOWED_ORIGINS = "https://foilrace-lab.didierbleu90.workers.dev"
+# Hôtes de l'offre commerciale : à vérifier dans la documentation Open-Meteo de votre abonnement.
+UPSTREAM_DETAILED = "customer-historical-forecast-api.open-meteo.com"
+UPSTREAM_ARCHIVE = "customer-archive-api.open-meteo.com"
+
+# Clé : npx wrangler secret put OPEN_METEO_API_KEY   (jamais dans ce fichier)

@@ -59,7 +59,7 @@
               <th scope="row">C. Météo historique (à la demande, ou automatique en mode Basique)</th>
               <td>Dates de la sortie et position moyenne de la trace arrondie à 0,01° (environ 1 km), envoyées à Open-Meteo. Comme pour toute requête, Open-Meteo reçoit aussi votre adresse IP et des informations techniques du navigateur.</td>
               <td>Récupérer le vent et la météo de la période : quand vous cliquez sur le bouton correspondant (mode Avancé), ou automatiquement à l’ouverture d’une analyse en mode Basique, tant que la régate n’a pas encore de données météo. Aucune trace complète n’est envoyée.</td>
-              <td>Open-Meteo, responsable de ses propres traitements (<a href="https://open-meteo.com/en/terms">conditions</a>). L’éditeur ne reçoit pas ces requêtes.</td>
+              <td>Open-Meteo, responsable de ses propres traitements (<a href="https://open-meteo.com/en/terms">conditions</a>). Lorsque le service passe par le relais de l’éditeur (Cloudflare Worker), la requête transite par ce relais, qui ne conserve ni coordonnées ni adresse IP ; Open-Meteo reçoit alors l’adresse du relais.</td>
               <td>Selon Open-Meteo (OpenMeteo GmbH) : journaux du serveur, pouvant contenir les coordonnées transmises et l’adresse IP, supprimés après 90 jours (<a href="https://open-meteo.com/en/terms">conditions d’Open-Meteo</a>, consultées le 30 novembre 2026).</td>
             </tr>
             <tr>
@@ -86,14 +86,14 @@
           </tbody>
         </table>
       </div>
-      <p>L’éditeur ne vend aucune donnée, n’affiche aucune publicité et n’utilise aucun outil de statistiques ni de suivi publicitaire.</p>
+      <p>L’éditeur ne vend aucune donnée et n’utilise aucun outil de statistiques d’audience. Des publicités (Google AdSense, ou un sponsor sans traceur) peuvent être affichées sur l’accueil et la bibliothèque, jamais dans l’analyse. Vos traces, régates, notes et données de compte ne sont jamais transmises à la régie ni aux annonceurs. Les publicités de la régie ne sont chargées qu’après votre accord (section 4).</p>
 
       <h3>Transferts hors de l’Union européenne</h3>
       <p>Si vous vous connectez avec Google, <strong>Firebase Authentication traite les données d’authentification exclusivement aux États-Unis</strong>. La base Firestore, qui contient vos régates, est située en multi-région Europe (eur3) ; cela n’exclut pas tout traitement hors de l’Union européenne par Google ou ses sous-traitants. Google LLC déclare être certifiée au titre du <a href="https://www.dataprivacyframework.gov/">cadre de protection des données UE–États-Unis</a> (Data Privacy Framework), et les traitements réalisés pour l’éditeur sont encadrés par l’<a href="https://cloud.google.com/terms/data-processing-addendum">avenant Google Cloud relatif au traitement des données</a>. Plus d’informations : <a href="https://firebase.google.com/support/privacy">confidentialité et sécurité dans Firebase</a>.</p>
       <p>Cloudflare est une société établie aux États-Unis ; les conditions de ses éventuels transferts figurent dans sa <a href="https://www.cloudflare.com/fr-fr/privacypolicy/">politique de confidentialité</a>.</p>
 
       <h2>4. Stockage sur votre appareil, cookies et traceurs</h2>
-      <p>FoilRace Lab ne dépose aucun cookie de mesure d’audience ni de publicité. Il utilise le stockage de votre navigateur uniquement pour fournir ce que vous demandez :</p>
+      <p>FoilRace Lab ne dépose aucun cookie de mesure d’audience. Les cookies et traceurs publicitaires de Google AdSense ne sont déposés qu’après votre accord, donné ou refusé dans le bandeau de consentement ; votre choix est conservé 6 mois dans votre navigateur (clé « foilrace:ads-consent ») et modifiable à tout moment par le lien « Préférences publicitaires » en bas de page. Retirer votre accord recharge la page et arrête les publicités. Le reste du stockage du navigateur sert uniquement à fournir ce que vous demandez :</p>
       <div class="table-wrap">
         <table>
           <caption>Mécanismes de stockage</caption>
@@ -106,7 +106,7 @@
         </table>
       </div>
       <p>
-        Ces mécanismes sont strictement nécessaires au service que vous demandez : ils ne requièrent pas de consentement préalable, c’est pourquoi aucun bandeau de cookies n’est affiché. Les services tiers appelés par votre navigateur (Google lors de la connexion, OpenStreetMap, Open-Meteo) appliquent leurs propres règles.
+        Ces mécanismes, hors publicité, sont strictement nécessaires au service que vous demandez : ils ne requièrent pas de consentement préalable. Seule la publicité de la régie donne lieu à un bandeau de consentement. Les services tiers appelés par votre navigateur (Google lors de la connexion, OpenStreetMap, Open-Meteo) appliquent leurs propres règles.
       </p>
       <p><strong>Effacer vos données locales :</strong> supprimez les régates depuis « Mes régates », ou effacez les données du site dans votre navigateur. Cela supprime les régates enregistrées uniquement sur cet appareil : conservez vos fichiers GPX d’origine. Une déconnexion ne supprime pas la copie locale de vos régates.</p>
 

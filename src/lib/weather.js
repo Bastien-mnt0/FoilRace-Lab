@@ -10,10 +10,15 @@ export const FIELDS = [
 
 const INSTANT = ['direction', 'speed', 'temperature']
 
+// Relais facultatif (workers/weather-proxy) : il ajoute la clé de l'offre commerciale Open-Meteo côté serveur.
+// Sans VITE_WEATHER_PROXY, l'application appelle directement l'API gratuite (usage non commercial uniquement).
+const PROXY = String(import.meta.env?.VITE_WEATHER_PROXY ?? '').trim().replace(/\/+$/, '')
+const endpoint = (direct, path) => (PROXY.startsWith('https://') ? `${PROXY}${path}` : direct)
+
 export const SOURCES = {
   detailed: {
     label: 'Open-Meteo, prévisions archivées',
-    endpoint: 'https://historical-forecast-api.open-meteo.com/v1/forecast',
+    endpoint: endpoint('https://historical-forecast-api.open-meteo.com/v1/forecast', '/detailed/v1/forecast'),
     block: 'minutely_15',
     stepMinutes: 15,
     precision:
@@ -21,7 +26,7 @@ export const SOURCES = {
   },
   archive: {
     label: 'Open-Meteo, archive historique',
-    endpoint: 'https://archive-api.open-meteo.com/v1/archive',
+    endpoint: endpoint('https://archive-api.open-meteo.com/v1/archive', '/archive/v1/archive'),
     block: 'hourly',
     stepMinutes: 60,
     precision:

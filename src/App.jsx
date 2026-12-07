@@ -23,6 +23,10 @@ import {
   NavSkeleton,
 } from './components/ui/Skeleton.jsx'
 import { isGuestDevice, isReturningUser } from './lib/session.js'
+import AdSlot from './components/ads/AdSlot.jsx'
+import ConsentBanner from './components/ads/ConsentBanner.jsx'
+import { adsConfig } from './lib/ads/config.js'
+import { openConsentPanel } from './lib/ads/consent.js'
 
 // Pages secondaires chargées à la demande : l'accueil s'affiche sans télécharger Leaflet, les analyses ni les graphiques.
 const loadAnalysis = () => import('./pages/Analysis.jsx')
@@ -109,6 +113,9 @@ export default function App() {
           <li><a href="/confidentialite.html">Confidentialité</a></li>
           <li><a href="/cgu.html">Conditions d’utilisation</a></li>
           <li><a href="mailto:foilrace.lab@gmail.com">Contact</a></li>
+          {adsConfig.needsConsent && (
+            <li><button type="button" className="link-button" onClick={openConsentPanel}>Préférences publicitaires</button></li>
+          )}
         </ul>
       </nav>
       <p>FoilRace Lab : analyses indicatives, hors chronométrage et classement officiels.</p>
@@ -207,10 +214,13 @@ export default function App() {
         <div className={`page${noRise ? ' no-rise' : ''}`} key={pageKey}>
           {page}
         </div>
+        {/* Publicité : accueil et bibliothèque seulement, jamais dans l'analyse, la comparaison ni le compte. */}
+        {!raceId && (home || library) && <AdSlot key={route} placement={library ? 'library' : 'home'} />}
       </main>
       {footer}
       <Toasts />
       <Dialogs />
+      <ConsentBanner />
       {cloudConfigured && <MigrationDialog />}
     </>
   )
