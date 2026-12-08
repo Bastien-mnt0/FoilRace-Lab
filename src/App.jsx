@@ -23,6 +23,7 @@ import {
   NavSkeleton,
 } from './components/ui/Skeleton.jsx'
 import { isGuestDevice, isReturningUser } from './lib/session.js'
+import PromoSlot from './components/promo/PromoSlot.jsx'
 
 // Pages secondaires chargées à la demande : l'accueil s'affiche sans télécharger Leaflet, les analyses ni les graphiques.
 const loadAnalysis = () => import('./pages/Analysis.jsx')
@@ -207,6 +208,8 @@ export default function App() {
         <div className={`page${noRise ? ' no-rise' : ''}`} key={pageKey}>
           {page}
         </div>
+        {/* Encart « autre projet » : accueil et bibliothèque seulement. */}
+        {!raceId && (home || library) && <PromoSlot key={route} />}
       </main>
       {footer}
       <Toasts />

@@ -1,0 +1,56 @@
+.promo-slot {
+  width: min(100%, 1600px);
+  margin: 24px auto 0;
+  padding: 0 20px;
+}
+.promo-label {
+  display: block;
+  margin: 0 auto 6px;
+  max-width: 970px;
+  color: var(--text-2);
+  font-size: var(--fs-footnote);
+}
+.promo-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 970px;
+  margin: 0 auto;
+  padding: 14px 16px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+.promo-card img { max-height: 56px; max-width: 160px; object-fit: contain; }
+.promo-card small { display: block; color: var(--text-2); }
+/* Bandeau : 970 × 133 px affichés au maximum, centré. Le cadre a un format fixe (970:133) ; une image à ce format
+   le remplit exactement, une image d'un autre format est recadrée au centre (jamais déformée).
+   Sur mobile (640 px et moins) : cadre 320:100, 480 px de large au maximum, avec l'image mobile si elle est fournie. */
+.promo-banner {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 970px;
+  aspect-ratio: 970 / 133;
+  margin: 0 auto;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+  line-height: 0;
+  outline-offset: 3px;
+}
+.promo-banner picture,
+.promo-banner img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.promo-banner img { object-fit: cover; object-position: center; }
+@media (max-width: 640px) {
+  .promo-banner { max-width: 480px; aspect-ratio: 320 / 100; }
+  .promo-label { max-width: 480px; }
+}

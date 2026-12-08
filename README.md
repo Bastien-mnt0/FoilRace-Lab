@@ -154,6 +154,10 @@ src/pages/        Tableau de bord, analyse
 tests/            Tests sur des traces synthétiques
 ```
 
+## Encart « autre projet »
+
+Option désactivée par défaut : un bandeau ou une carte (image locale et lien) qui présente un autre projet gratuit de l'éditeur, sur l'accueil et la bibliothèque. Voir [docs/promotion.md](docs/promotion.md).
+
 ## Pages légales et conformité
 
 Pages statiques dans `public/` : `mentions-legales.html`, `confidentialite.html`, `cgu.html` (liens dans le pied de page de l'application). `robots.txt`, `sitemap.xml` et `llms.txt` décrivent les pages publiques ; aucune donnée d'utilisateur n'est servie à une adresse publique. Rapport d'audit : `docs/audit-conformite.md`.
